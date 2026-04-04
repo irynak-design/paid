@@ -1,89 +1,634 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <meta http-equiv="Content-type" content="text/html; charset=utf-8">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'">
-    <title>Page not found &middot; GitHub Pages</title>
-    <style type="text/css" media="screen">
-      body {
-        background-color: #f1f1f1;
-        margin: 0;
-        font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-      }
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creator Matching — Prototype v3</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap');
 
-      .container { margin: 50px auto 40px auto; width: 600px; text-align: center; }
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#0F0F12;--surface:#17171C;--card:#1E1E26;--border:#2A2A35;--soft:#22222C;
+  --text:#F0EEE8;--muted:#8A8899;--faint:#44444F;
+  --blurple:#4E4EFF;--bdim:#2A2A8A;--purple:#8383FF;
+  --green:#2D9E5F;--gdim:#1A3D2B;--red:#D94F4F;--rdim:#3D1A1A;--orange:#E8842A;
+  --tag:#252530;--mono:'IBM Plex Mono',monospace;--sans:'DM Sans',sans-serif;
+}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);height:100vh;overflow:hidden;display:flex;flex-direction:column;}
 
-      a { color: #4183c4; text-decoration: none; }
-      a:hover { text-decoration: underline; }
+/* CHROME */
+.chrome{background:#0A0A0D;border-bottom:1px solid var(--border);padding:0 18px;display:flex;align-items:center;height:46px;gap:14px;flex-shrink:0;}
+.c-dots{display:flex;gap:5px;}
+.c-dot{width:10px;height:10px;border-radius:50%;}
+.cd-r{background:#FF5F57;}.cd-y{background:#FFBD2E;}.cd-g{background:#28C840;}
+.c-back{width:26px;height:26px;border-radius:5px;background:var(--card);border:none;cursor:pointer;color:var(--muted);font-size:13px;display:flex;align-items:center;justify-content:center;}
+.c-back:hover{background:var(--border);}
+.c-url{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:4px 10px;font-family:var(--mono);font-size:11px;color:var(--muted);}
+.c-label{font-family:var(--mono);font-size:10px;color:var(--faint);white-space:nowrap;}
 
-      h1 { width: 800px; position:relative; left: -100px; letter-spacing: -1px; line-height: 60px; font-size: 60px; font-weight: 100; margin: 0px 0 50px 0; text-shadow: 0 1px 0 #fff; }
-      p { color: rgba(0, 0, 0, 0.5); margin: 20px 0; line-height: 1.6; }
+/* STEP NAV BAR */
+.step-nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;height:52px;gap:0;flex-shrink:0;}
+.step-nav-logo{width:56px;height:12px;background:var(--faint);border-radius:3px;margin-right:32px;opacity:.35;}
+.steps-track{display:flex;align-items:center;gap:0;flex:1;}
+.step-item{display:flex;align-items:center;gap:8px;padding:0 14px;height:52px;cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;position:relative;}
+.step-item:hover .step-name{color:var(--text);}
+.step-item.active{border-bottom-color:var(--blurple);}
+.step-item.done{border-bottom-color:var(--green);}
+.step-circle{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;font-family:var(--mono);flex-shrink:0;transition:all .2s;}
+.step-circle.c-done{background:var(--gdim);color:#4ADE80;}
+.step-circle.c-active{background:var(--blurple);color:white;}
+.step-circle.c-todo{background:var(--border);color:var(--faint);}
+.step-name{font-size:12px;font-weight:500;color:var(--muted);transition:color .15s;}
+.step-item.active .step-name{color:var(--text);}
+.step-item.done .step-name{color:#4ADE80;}
+.step-connector{width:24px;height:1px;background:var(--border);flex-shrink:0;}
+.step-connector.done{background:var(--green);}
+.step-badge{font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:3px;margin-left:4px;}
+.badge-req{background:var(--rdim);color:var(--red);}
+.badge-opt{background:var(--bdim);color:var(--purple);}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:8px;}
+.nav-av{width:26px;height:26px;border-radius:50%;background:var(--faint);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;}
 
-      ul { list-style: none; margin: 25px 0; padding: 0; }
-      li { display: table-cell; font-weight: bold; width: 1%; }
+/* SCREENS */
+.screen{display:none;flex:1;overflow:hidden;flex-direction:column;}
+.screen.active{display:flex;}
 
-      .logo { display: inline-block; margin-top: 35px; }
-      .logo-img-2x { display: none; }
-      @media
-      only screen and (-webkit-min-device-pixel-ratio: 2),
-      only screen and (   min--moz-device-pixel-ratio: 2),
-      only screen and (     -o-min-device-pixel-ratio: 2/1),
-      only screen and (        min-device-pixel-ratio: 2),
-      only screen and (                min-resolution: 192dpi),
-      only screen and (                min-resolution: 2dppx) {
-        .logo-img-1x { display: none; }
-        .logo-img-2x { display: inline-block; }
-      }
+/* SHARED COMPONENTS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:0 16px;height:36px;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;border:none;font-family:var(--sans);transition:all .15s;}
+.btn-p{background:var(--blurple);color:white;}.btn-p:hover{background:#3A3AE8;}
+.btn-s{background:var(--card);color:var(--muted);border:1px solid var(--border);}.btn-s:hover{color:var(--text);border-color:var(--muted);}
+.btn-g{background:var(--green);color:white;}
+.btn-sm{height:28px;padding:0 12px;font-size:11px;border-radius:5px;}
+.btn-lg{height:42px;padding:0 24px;font-size:14px;border-radius:8px;}
 
-      #suggestions {
-        margin-top: 35px;
-        color: #ccc;
-      }
-      #suggestions a {
-        color: #666666;
-        font-weight: 200;
-        font-size: 14px;
-        margin: 0 10px;
-      }
+.pill{padding:9px 14px;border:1.5px solid var(--border);border-radius:7px;font-size:12px;color:var(--muted);cursor:pointer;transition:all .15s;user-select:none;display:inline-flex;align-items:center;}
+.pill:hover{border-color:var(--muted);color:var(--text);}
+.pill.sel{border-color:var(--blurple);color:var(--text);background:var(--bdim);font-weight:500;}
 
-    </style>
-  </head>
-  <body>
+/* TWO-COL LAYOUT */
+.two-col{flex:1;display:flex;overflow:hidden;}
+.col-main{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:28px 28px;overflow-y:auto;}
+.col-side{width:256px;border-left:1px solid var(--border);padding:22px;background:var(--surface);overflow-y:auto;flex-shrink:0;}
 
-    <div class="container">
+/* FORM CARD */
+.form-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:28px;width:100%;max-width:500px;}
+.card-eyebrow{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;}
+.card-title{font-size:19px;font-weight:600;margin-bottom:6px;line-height:1.3;}
+.card-sub{font-size:13px;color:var(--muted);margin-bottom:22px;line-height:1.5;}
 
-      <h1>404</h1>
-      <p><strong>File not found</strong></p>
+.field-group{margin-bottom:16px;}
+.field-label{font-size:12px;font-weight:500;color:var(--muted);margin-bottom:7px;display:flex;align-items:center;gap:7px;}
+.req-dot{width:6px;height:6px;border-radius:50%;background:var(--red);flex-shrink:0;}
+.opt-dot{width:6px;height:6px;border-radius:50%;background:var(--purple);flex-shrink:0;}
+.field-input{background:var(--card);border:1.5px solid var(--border);border-radius:7px;padding:10px 14px;font-size:13px;color:var(--text);width:100%;font-family:var(--sans);transition:border .15s;appearance:none;}
+.field-input:focus{outline:none;border-color:var(--blurple);}
+.field-input::placeholder{color:var(--faint);}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.pill-grid{display:flex;flex-wrap:wrap;gap:7px;}
+.form-footer{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:22px;padding-top:18px;border-top:1px solid var(--soft);}
+.footer-note{font-size:11px;color:var(--faint);}
 
-      <p>
-        The site configured at this address does not
-        contain the requested file.
-      </p>
+/* SIDEBAR */
+.side-title{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);margin-bottom:12px;}
+.progress-steps{display:flex;flex-direction:column;gap:3px;margin-bottom:20px;}
+.ps-item{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:6px;}
+.ps-item.ps-active{background:var(--card);}
+.ps-num{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;font-family:var(--mono);flex-shrink:0;}
+.ps-num.done{background:var(--gdim);color:#4ADE80;}
+.ps-num.active{background:var(--blurple);color:white;}
+.ps-num.todo{background:var(--border);color:var(--faint);}
+.ps-label{font-size:12px;color:var(--muted);}
+.ps-label.active{color:var(--text);font-weight:500;}
+.ps-label.done{color:#4ADE80;}
+.ps-sub{font-size:10px;margin-top:1px;}
+.ps-sub.req{color:var(--red);}
+.ps-sub.opt{color:var(--purple);}
 
-      <p>
-        If this is your site, make sure that the filename case matches the URL
-        as well as any file permissions.<br>
-        For root URLs (like <code>http://example.com/</code>) you must provide an
-        <code>index.html</code> file.
-      </p>
+.info-card{border-radius:8px;padding:13px;font-size:11px;line-height:1.6;}
+.info-card.blue{background:var(--bdim);border:1px solid var(--blurple);color:var(--purple);}
+.info-card.green{background:var(--gdim);border:1px solid var(--green);color:#4ADE80;}
+.info-card strong{display:block;margin-bottom:3px;}
+.info-card.blue strong{color:var(--text);}
+.info-card.green strong{color:var(--text);}
 
-      <p>
-        <a href="https://help.github.com/pages/">Read the full documentation</a>
-        for more information about using <strong>GitHub Pages</strong>.
-      </p>
+/* UNLOCK ROWS */
+.unlock-rows{display:flex;flex-direction:column;gap:7px;margin-bottom:14px;}
+.ul-row{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:6px;background:var(--card);}
+.ul-icon{width:26px;height:26px;border-radius:5px;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;transition:all .3s;}
+.ul-icon.done{background:var(--gdim);color:#4ADE80;}
+.ul-name{font-size:12px;font-weight:500;color:var(--text);}
+.ul-brands{font-size:10px;color:var(--muted);}
 
-      <div id="suggestions">
-        <a href="https://githubstatus.com">GitHub Status</a> &mdash;
-        <a href="https://twitter.com/githubstatus">@githubstatus</a>
+/* SOCIAL PROOF BANNER */
+.sp-bar{background:var(--card);border-bottom:1px solid var(--border);padding:9px 24px;display:flex;align-items:center;gap:14px;flex-shrink:0;}
+.sp-avs{display:flex;align-items:center;}
+.sp-av{width:24px;height:24px;border-radius:50%;border:2px solid var(--surface);margin-left:-7px;font-size:9px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.sp-av:first-child{margin-left:0;}
+.sp-txt{font-size:12px;color:var(--muted);line-height:1.4;flex:1;}
+.sp-txt strong{color:var(--text);}
+.sp-div{width:1px;height:26px;background:var(--border);}
+.sp-stat{text-align:center;flex-shrink:0;}
+.sp-n{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--text);}
+.sp-l{font-size:10px;color:var(--faint);}
+
+/* SURVEY PROGRESS */
+.surv-prg{margin-bottom:20px;}
+.sprg-meta{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:6px;}
+.sprg-track{height:3px;background:var(--border);border-radius:2px;overflow:hidden;}
+.sprg-fill{height:3px;border-radius:2px;background:var(--blurple);transition:width .4s ease;}
+
+/* BRAND INTEREST SCREEN */
+.brands-layout{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:28px;overflow-y:auto;}
+.brands-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:28px;width:100%;max-width:560px;}
+.bc-label{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);margin-bottom:10px;margin-top:18px;}
+.bc-label:first-of-type{margin-top:0;}
+.brand-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:4px;}
+.brand-tile{padding:13px 10px;border:1.5px solid var(--border);border-radius:8px;cursor:pointer;transition:all .15s;user-select:none;text-align:center;}
+.brand-tile:hover{border-color:var(--muted);}
+.brand-tile.sel{border-color:var(--purple);background:var(--bdim);}
+.bt-icon{font-size:22px;margin-bottom:6px;}
+.bt-name{font-size:12px;font-weight:500;color:var(--muted);}
+.brand-tile.sel .bt-name{color:var(--text);}
+.bt-eg{font-size:10px;color:var(--faint);margin-top:2px;}
+.brand-tile.sel .bt-eg{color:var(--purple);}
+.bi-footer{display:flex;justify-content:space-between;align-items:center;margin-top:22px;padding-top:18px;border-top:1px solid var(--soft);}
+.bi-sel{font-size:12px;color:var(--muted);}
+.bi-sel strong{color:var(--blurple);}
+
+/* MATCHED SCREEN */
+.matched-layout{flex:1;overflow-y:auto;padding:24px;}
+.match-hero{background:linear-gradient(135deg,#1A1A3A,#1A2D1A);border:1px solid var(--blurple);border-radius:12px;padding:22px;margin-bottom:22px;display:flex;gap:18px;align-items:flex-start;}
+.mh-icon{font-size:38px;flex-shrink:0;margin-top:2px;}
+.mh-title{font-size:17px;font-weight:600;margin-bottom:4px;}
+.mh-sub{font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:12px;}
+.mh-stats{display:flex;gap:18px;}
+.mhs{text-align:center;}
+.mhs-n{font-family:var(--mono);font-size:18px;font-weight:600;color:var(--purple);}
+.mhs-l{font-size:10px;color:var(--muted);}
+
+.sec-title{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.tag-sm{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:500;}
+.tag-green{background:var(--gdim);color:#4ADE80;}
+.tag-orange{background:#3D2A10;color:var(--orange);}
+
+.camp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:22px;}
+.camp-card{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;cursor:pointer;transition:border .15s;}
+.camp-card:hover{border-color:var(--blurple);}
+.camp-thumb{height:90px;display:flex;align-items:center;justify-content:center;font-size:28px;}
+.ct1{background:linear-gradient(135deg,#1a1a3a,#2d2040);}
+.ct2{background:linear-gradient(135deg,#1a2d2a,#0d3a2a);}
+.ct3{background:linear-gradient(135deg,#2d1a1a,#3a1a0d);}
+.camp-body{padding:12px;}
+.camp-brand{font-size:11px;font-weight:600;color:var(--purple);margin-bottom:2px;}
+.camp-name{font-size:13px;font-weight:500;margin-bottom:6px;}
+.camp-bottom{display:flex;align-items:center;justify-content:space-between;}
+.camp-score{font-family:var(--mono);font-size:11px;color:#4ADE80;font-weight:500;}
+.camp-cta{font-size:11px;color:var(--blurple);font-weight:500;}
+
+.why-box{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-bottom:18px;}
+.wb-title{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:10px;}
+.wb-row{display:flex;align-items:flex-start;gap:9px;margin-bottom:8px;font-size:12px;}
+.wb-icon{font-size:12px;flex-shrink:0;margin-top:1px;}
+.wb-text{color:var(--muted);line-height:1.4;}
+.wb-text strong{color:var(--text);}
+
+.q3-box{background:var(--card);border:1px dashed var(--border);border-radius:10px;padding:14px 18px;text-align:center;}
+.q3-label{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--orange);margin-bottom:5px;}
+.q3-text{font-size:12px;color:var(--muted);line-height:1.5;}
+.q3-text strong{color:var(--text);}
+
+/* TOAST */
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--card);border:1px solid var(--border);color:var(--text);padding:9px 16px;border-radius:7px;font-size:13px;font-weight:500;z-index:200;transition:transform .25s cubic-bezier(.4,0,.2,1);pointer-events:none;box-shadow:0 8px 32px rgba(0,0,0,.4);}
+.toast.show{transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<!-- CHROME -->
+<div class="chrome">
+  <div class="c-dots"><div class="c-dot cd-r"></div><div class="c-dot cd-y"></div><div class="c-dot cd-g"></div></div>
+  <button class="c-back" onclick="goBack()">←</button>
+  <div class="c-url" id="c-url">creator.hashtagpaid.app/profile/setup</div>
+  <span class="c-label">Creator Matching — Profile Setup · Prototype v3 · #paid</span>
+</div>
+
+<!-- STEP NAV -->
+<div class="step-nav">
+  <div class="step-nav-logo"></div>
+  <div class="steps-track">
+    <div class="step-item done" onclick="goTo('s-required','creator.hashtagpaid.app/profile/setup')">
+      <div class="step-circle c-done">✓</div>
+      <div class="step-name">Required info <span class="step-badge badge-req">Required</span></div>
+    </div>
+    <div class="step-connector done"></div>
+    <div class="step-item active" id="step2-item" onclick="goTo('s-survey','creator.hashtagpaid.app/profile/about-you')">
+      <div class="step-circle c-active" id="step2-circle">2</div>
+      <div class="step-name">About you <span class="step-badge badge-opt">Optional</span></div>
+    </div>
+    <div class="step-connector" id="conn-2-3"></div>
+    <div class="step-item" id="step3-item" onclick="goTo('s-brands','creator.hashtagpaid.app/profile/brand-interests')">
+      <div class="step-circle c-todo" id="step3-circle">3</div>
+      <div class="step-name">Brand interests <span class="step-badge badge-opt">Optional</span></div>
+    </div>
+    <div class="step-connector" id="conn-3-4"></div>
+    <div class="step-item" id="step4-item" onclick="goTo('s-matched','creator.hashtagpaid.app/dashboard/matched')">
+      <div class="step-circle c-todo" id="step4-circle">✨</div>
+      <div class="step-name">Matched campaigns</div>
+    </div>
+  </div>
+  <div class="nav-right"><div class="nav-av">SC</div></div>
+</div>
+
+<!-- ══════════════════════════
+     S1 — REQUIRED INFO
+══════════════════════════ -->
+<div class="screen active" id="s-required">
+  <div class="two-col">
+    <div class="col-main">
+      <div class="form-card">
+        <div class="card-eyebrow" style="color:var(--red);">● Required to be visible on #paid</div>
+        <div class="card-title">A few things to get started</div>
+        <div class="card-sub">These fields are required for your profile to appear in brand searches and campaign matching. You can't skip them — but they only take 2 minutes.</div>
+
+        <div class="field-group">
+          <div class="field-label"><div class="req-dot"></div>Location</div>
+          <select class="field-input" onchange="showToast('Location saved ✓')">
+            <option>Toronto, Ontario, Canada</option>
+            <option>Vancouver, BC, Canada</option>
+            <option>Montreal, QC, Canada</option>
+            <option>New York, NY, United States</option>
+            <option>Los Angeles, CA, United States</option>
+          </select>
+          <div style="font-size:11px;color:var(--faint);margin-top:5px;">Current platform location data is often inaccurate — please confirm yours.</div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-label"><div class="req-dot"></div>Content categories <span style="font-size:11px;color:var(--faint);">Select up to 3</span></div>
+          <div class="pill-grid">
+            <div class="pill sel" onclick="togglePill(this)">Lifestyle</div>
+            <div class="pill sel" onclick="togglePill(this)">Wellness</div>
+            <div class="pill" onclick="togglePill(this)">Fitness</div>
+            <div class="pill" onclick="togglePill(this)">Food & Drink</div>
+            <div class="pill" onclick="togglePill(this)">Beauty</div>
+            <div class="pill" onclick="togglePill(this)">Family</div>
+            <div class="pill" onclick="togglePill(this)">Travel</div>
+            <div class="pill" onclick="togglePill(this)">Finance</div>
+            <div class="pill" onclick="togglePill(this)">Tech</div>
+            <div class="pill" onclick="togglePill(this)">Gaming</div>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <div class="field-label"><div class="req-dot"></div>Primary platform</div>
+            <select class="field-input">
+              <option>Instagram</option><option>TikTok</option><option>YouTube</option><option>Snapchat</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <div class="field-label"><div class="req-dot"></div>Language(s)</div>
+            <div class="pill-grid">
+              <div class="pill sel" onclick="togglePill(this)">English</div>
+              <div class="pill sel" onclick="togglePill(this)">French</div>
+              <div class="pill" onclick="togglePill(this)">Spanish</div>
+              <div class="pill" onclick="togglePill(this)">Portuguese</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <span class="footer-note">4 required fields · no skipping</span>
+          <button class="btn btn-p" onclick="goTo('s-survey','creator.hashtagpaid.app/profile/about-you')">Save and continue →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-side">
+      <div class="side-title">Setup progress</div>
+      <div class="progress-steps">
+        <div class="ps-item"><div class="ps-num done">✓</div><div><div class="ps-label done">Account created</div></div></div>
+        <div class="ps-item"><div class="ps-num done">✓</div><div><div class="ps-label done">Social connected</div></div></div>
+        <div class="ps-item ps-active"><div class="ps-num active">3</div><div><div class="ps-label active">Required info</div><div class="ps-sub req">Needed to be visible</div></div></div>
+        <div class="ps-item"><div class="ps-num todo">4</div><div><div class="ps-label">About you</div><div class="ps-sub opt">Unlocks niche matching</div></div></div>
+        <div class="ps-item"><div class="ps-num todo">5</div><div><div class="ps-label">Brand interests</div><div class="ps-sub opt">Personalises your feed</div></div></div>
+      </div>
+      <div class="info-card blue">
+        <strong>Why these four fields?</strong>
+        Location, categories, platform and language are the minimum signals needed to match you to any campaign. Without them your profile won't show up in brand searches.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════
+     S2 — ABOUT YOU (OPTIONAL SURVEY)
+══════════════════════════ -->
+<div class="screen" id="s-survey">
+  <div class="sp-bar">
+    <div class="sp-avs">
+      <div class="sp-av" style="background:#2D2550;">SC</div>
+      <div class="sp-av" style="background:#1A2D3A;">MW</div>
+      <div class="sp-av" style="background:#2D2040;">PM</div>
+      <div class="sp-av" style="background:#1A2D2A;">JP</div>
+      <div class="sp-av" style="background:#3A2510;">KL</div>
+    </div>
+    <div class="sp-txt"><strong>1,240 creators</strong> completed this section and are now appearing in niche auto-matched campaigns</div>
+    <div class="sp-div"></div>
+    <div class="sp-stat"><div class="sp-n">3.2×</div><div class="sp-l">more matches</div></div>
+    <div class="sp-div"></div>
+    <div class="sp-stat"><div class="sp-n">+$840</div><div class="sp-l">avg. earnings</div></div>
+  </div>
+
+  <div class="two-col">
+    <div class="col-main">
+
+      <!-- Step 1: Children -->
+      <div class="form-card" id="surv-1">
+        <div class="surv-prg">
+          <div class="sprg-meta"><span>About you — 1 of 3</span><span style="color:var(--purple);">Optional — unlocks niche campaigns</span></div>
+          <div class="sprg-track"><div class="sprg-fill" style="width:33%"></div></div>
+        </div>
+        <div class="card-eyebrow" style="color:var(--purple);">○ Optional</div>
+        <div class="card-title">Do you have any children?</div>
+        <div class="card-sub">Family brands and parenting campaigns search for this. Answering makes you matchable on campaigns you'd otherwise miss.</div>
+        <div class="pill-grid" style="margin-bottom:22px;">
+          <div class="pill" onclick="selOne(this,'s1')">Yes, I have kids</div>
+          <div class="pill" onclick="selOne(this,'s1')">No children</div>
+          <div class="pill" onclick="selOne(this,'s1')">Expecting</div>
+          <div class="pill" onclick="selOne(this,'s1')">Prefer not to say</div>
+        </div>
+        <div class="form-footer">
+          <button class="btn btn-p" onclick="survNext(1)">Continue →</button>
+        </div>
       </div>
 
-      <a href="/" class="logo logo-img-1x">
-        <img width="32" height="32" title="" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAyRpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuMy1jMDExIDY2LjE0NTY2MSwgMjAxMi8wMi8wNi0xNDo1NjoyNyAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL21tLyIgeG1sbnM6c3RSZWY9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZVJlZiMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIENTNiAoTWFjaW50b3NoKSIgeG1wTU06SW5zdGFuY2VJRD0ieG1wLmlpZDpFMTZCRDY3REIzRjAxMUUyQUQzREIxQzRENUFFNUM5NiIgeG1wTU06RG9jdW1lbnRJRD0ieG1wLmRpZDpFMTZCRDY3RUIzRjAxMUUyQUQzREIxQzRENUFFNUM5NiI+IDx4bXBNTTpEZXJpdmVkRnJvbSBzdFJlZjppbnN0YW5jZUlEPSJ4bXAuaWlkOkUxNkJENjdCQjNGMDExRTJBRDNEQjFDNEQ1QUU1Qzk2IiBzdFJlZjpkb2N1bWVudElEPSJ4bXAuZGlkOkUxNkJENjdDQjNGMDExRTJBRDNEQjFDNEQ1QUU1Qzk2Ii8+IDwvcmRmOkRlc2NyaXB0aW9uPiA8L3JkZjpSREY+IDwveDp4bXBtZXRhPiA8P3hwYWNrZXQgZW5kPSJyIj8+SM9MCAAAA+5JREFUeNrEV11Ik1EY3s4+ddOp29Q5b0opCgKFsoKoi5Kg6CIhuwi6zLJLoYLopq4qsKKgi4i6CYIoU/q5iDAKs6syoS76IRWtyJ+p7cdt7sf1PGOD+e0c3dygAx/67ZzzPM95/877GYdHRg3ZjMXFxepQKNS6sLCwJxqNNuFpiMfjVs4ZjUa/pmmjeD6VlJS8NpvNT4QQ7mxwjSsJiEQim/1+/9lgMHgIr5ohuxG1WCw9Vqv1clFR0dCqBODElV6v90ogEDjGdYbVjXhpaendioqK07CIR7ZAqE49PT09BPL2PMgTByQGsYiZlQD4uMXtdr+JxWINhgINYhGT2MsKgMrm2dnZXgRXhaHAg5jEJodUAHxux4LudHJE9RdEdA+i3Juz7bGHe4mhE9FNrgwBCLirMFV9Okh5eflFh8PR5nK5nDabrR2BNJlKO0T35+Li4n4+/J+/JQCxhmu5h3uJoXNHPbmWZAHMshWB8l5/ipqammaAf0zPDDx1ONV3vurdidqwAQL+pEc8sLcAe1CCvQ3YHxIW8Pl85xSWNC1hADDIv0rIE/o4J0k3kww4xSlwIhcq3EFFOm7KN/hUGOQkt0CFa5WpNJlMvxBEz/IVQAxg/ZRZl9wiHA63yDYieM7DnLP5CiAGsC7I5sgtYKJGWe2A8seFqgFJrJjEPY1Cn3pJ8/9W1e5VWsFDTEmFrBcoDhZJEQkXuhICMyKpjhahqN21hRYATKfUOlDmkygrR4o4C0VOLGJKrOITKB4jijzdXygBKixyC5TDQdnk/Pz8qRw6oOWGlsTKGOQW6OH6FBWsyePxdOXLTgxiyebILZCjz+GLgMIKnXNzc49YMlcRdHXcSwxFVgTInQhC9G33UhNoJLuqq6t345p9y3eUy8OTk5PjAHuI9uo4b07FBaOhsu0A4Unc+T1TU1Nj3KsSSE5yJ65jqF2DDd8QqWYmAZrIM2VlZTdnZmb6AbpdV9V6ec9znf5Q7HjYumdRE0JOp3MjitO4SFa+cZz8Umqe3TCbSLvdfkR/kWDdNQl5InuTcysOcpFT35ZrbBxx4p3JAHlZVVW1D/634VRt+FvLBgK/v5LV9WS+10xMTEwtRw7XvqOL+e2Q8V3AYIOIAXQ26/heWVnZCVfcyKHg2CBgTpmPmjYM8l24GyaUHyaIh7XwfR9ErE8qHoDfn2LTNAVC0HX6MFcBIP8Bi+6F6cdW/DICkANRfx99fEYFQ7Nph5i/uQiA214gno7K+guhaiKg9gC62+M8eR7XsBsYJ4ilam60Fb7r7uAj8wFyuwM1oIOWgfmDy6RXEEQzJMPe23DXrVS7rtyD3Df8z/FPgAEAzWU5Ku59ZAUAAAAASUVORK5CYII=">
-      </a>
+      <!-- Step 2: Pets -->
+      <div class="form-card" id="surv-2" style="display:none;">
+        <div class="surv-prg">
+          <div class="sprg-meta"><span>About you — 2 of 3</span><span style="color:var(--purple);">Optional — unlocks niche campaigns</span></div>
+          <div class="sprg-track"><div class="sprg-fill" style="width:66%"></div></div>
+        </div>
+        <div class="card-eyebrow" style="color:var(--purple);">○ Optional</div>
+        <div class="card-title">Do you have any pets?</div>
+        <div class="card-sub">Pet brands and lifestyle campaigns actively search for creators with animals. Select all that apply.</div>
+        <div class="pill-grid" style="margin-bottom:22px;">
+          <div class="pill" onclick="togglePill(this);markUnlock('ul-pt')">Dog 🐕</div>
+          <div class="pill" onclick="togglePill(this);markUnlock('ul-pt')">Cat 🐈</div>
+          <div class="pill" onclick="togglePill(this)">Other pet</div>
+          <div class="pill" onclick="togglePill(this)">No pets</div>
+        </div>
+        <div class="form-footer">
+          <button class="btn btn-p" onclick="survNext(2)">Continue →</button>
+        </div>
+      </div>
 
-      <a href="/" class="logo logo-img-2x">
-        <img width="32" height="32" title="" alt="" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAGXRFWHRTb2Z0d2FyZQBBZG9iZSBJbWFnZVJlYWR5ccllPAAAAyRpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADw/eHBhY2tldCBiZWdpbj0i77u/IiBpZD0iVzVNME1wQ2VoaUh6cmVTek5UY3prYzlkIj8+IDx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IkFkb2JlIFhNUCBDb3JlIDUuMy1jMDExIDY2LjE0NTY2MSwgMjAxMi8wMi8wNi0xNDo1NjoyNyAgICAgICAgIj4gPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4gPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIgeG1sbnM6eG1wPSJodHRwOi8vbnMuYWRvYmUuY29tL3hhcC8xLjAvIiB4bWxuczp4bXBNTT0iaHR0cDovL25zLmFkb2JlLmNvbS94YXAvMS4wL21tLyIgeG1sbnM6c3RSZWY9Imh0dHA6Ly9ucy5hZG9iZS5jb20veGFwLzEuMC9zVHlwZS9SZXNvdXJjZVJlZiMiIHhtcDpDcmVhdG9yVG9vbD0iQWRvYmUgUGhvdG9zaG9wIENTNiAoTWFjaW50b3NoKSIgeG1wTU06SW5zdGFuY2VJRD0ieG1wLmlpZDpEQUM1QkUxRUI0MUMxMUUyQUQzREIxQzRENUFFNUM5NiIgeG1wTU06RG9jdW1lbnRJRD0ieG1wLmRpZDpEQUM1QkUxRkI0MUMxMUUyQUQzREIxQzRENUFFNUM5NiI+IDx4bXBNTTpEZXJpdmVkRnJvbSBzdFJlZjppbnN0YW5jZUlEPSJ4bXAuaWlkOkUxNkJENjdGQjNGMDExRTJBRDNEQjFDNEQ1QUU1Qzk2IiBzdFJlZjpkb2N1bWVudElEPSJ4bXAuZGlkOkUxNkJENjgwQjNGMDExRTJBRDNEQjFDNEQ1QUU1Qzk2Ii8+IDwvcmRmOkRlc2NyaXB0aW9uPiA8L3JkZjpSREY+IDwveDp4bXBtZXRhPiA8P3hwYWNrZXQgZW5kPSJyIj8+hfPRaQAAB6lJREFUeNrsW2mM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">
-      </a>
+      <!-- Step 3: Profession -->
+      <div class="form-card" id="surv-3" style="display:none;">
+        <div class="surv-prg">
+          <div class="sprg-meta"><span>About you — 3 of 3</span><span style="color:var(--purple);">Optional — unlocks niche campaigns</span></div>
+          <div class="sprg-track"><div class="sprg-fill" style="width:100%"></div></div>
+        </div>
+        <div class="card-eyebrow" style="color:var(--purple);">○ Optional</div>
+        <div class="card-title">What's your profession?</div>
+        <div class="card-sub">Some brands specifically need creators with a professional background — healthcare, finance, automotive. This unlocks campaigns you can't access otherwise.</div>
+        <div class="pill-grid" style="margin-bottom:22px;">
+          <div class="pill" onclick="selOne(this,'s3');markUnlock('ul-pr')">Full-time creator</div>
+          <div class="pill" onclick="selOne(this,'s3');markUnlock('ul-pr')">Healthcare</div>
+          <div class="pill" onclick="selOne(this,'s3');markUnlock('ul-pr')">Finance</div>
+          <div class="pill" onclick="selOne(this,'s3');markUnlock('ul-pr')">Educator</div>
+          <div class="pill" onclick="selOne(this,'s3');markUnlock('ul-pr')">Fitness / trainer</div>
+          <div class="pill" onclick="selOne(this,'s3')">Other</div>
+        </div>
+        <div class="form-footer">
+          <button class="btn btn-p" onclick="goTo('s-brands','creator.hashtagpaid.app/profile/brand-interests');markStep(3)">Continue →</button>
+        </div>
+      </div>
+
     </div>
-  </body>
+
+    <div class="col-side">
+      <div class="side-title">What you're unlocking</div>
+      <div class="progress-steps" style="margin-bottom:14px;">
+        <div class="ps-item"><div class="ps-num done">✓</div><div><div class="ps-label done">Required info</div></div></div>
+        <div class="ps-item ps-active"><div class="ps-num active">●</div><div><div class="ps-label active">About you</div><div class="ps-sub opt">In progress</div></div></div>
+        <div class="ps-item"><div class="ps-num todo">3</div><div><div class="ps-label">Brand interests</div></div></div>
+      </div>
+      <div class="unlock-rows">
+        <div class="ul-row">
+          <div class="ul-icon" id="ul-ch">○</div>
+          <div><div class="ul-name">Family campaigns</div><div class="ul-brands">Huggies, SickKids, Loblaws</div></div>
+        </div>
+        <div class="ul-row">
+          <div class="ul-icon" id="ul-pt">○</div>
+          <div><div class="ul-name">Pet brand campaigns</div><div class="ul-brands">Purina, PetSmart, Kong</div></div>
+        </div>
+        <div class="ul-row">
+          <div class="ul-icon" id="ul-pr">○</div>
+          <div><div class="ul-name">Professional niche</div><div class="ul-brands">TD Bank, Dyson, Lululemon</div></div>
+        </div>
+      </div>
+      <div class="info-card" style="background:var(--tag);border:1px solid var(--border);color:var(--muted);">
+        <strong style="color:var(--text);">These are optional.</strong>
+        Completing them unlocks more matches. Not answering won't affect your existing campaigns.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════
+     S3 — BRAND INTERESTS
+══════════════════════════ -->
+<div class="screen" id="s-brands">
+  <div class="brands-layout">
+    <div class="brands-card">
+      <div class="card-eyebrow" style="color:var(--purple);">○ Optional</div>
+      <div class="card-title">What types of campaigns interest you?</div>
+      <div class="card-sub" style="margin-bottom:20px;">We'll use this to suggest relevant campaigns on your dashboard and to prioritise you for matching. Select everything that fits — you can change this anytime.</div>
+
+      <div class="bc-label">Beauty & wellness</div>
+      <div class="brand-grid">
+        <div class="brand-tile sel" onclick="toggleBrand(this)"><div class="bt-icon">💄</div><div class="bt-name">Beauty</div><div class="bt-eg">Sephora, L'Oréal</div></div>
+        <div class="brand-tile sel" onclick="toggleBrand(this)"><div class="bt-icon">🧘</div><div class="bt-name">Wellness</div><div class="bt-eg">Lululemon, Calm</div></div>
+        <div class="brand-tile" onclick="toggleBrand(this)"><div class="bt-icon">💊</div><div class="bt-name">Healthcare</div><div class="bt-eg">Shoppers, SickKids</div></div>
+      </div>
+
+      <div class="bc-label">Food & home</div>
+      <div class="brand-grid">
+        <div class="brand-tile sel" onclick="toggleBrand(this)"><div class="bt-icon">🛒</div><div class="bt-name">Grocery & food</div><div class="bt-eg">Loblaws, Kraft</div></div>
+        <div class="brand-tile" onclick="toggleBrand(this)"><div class="bt-icon">🐾</div><div class="bt-name">Pet care</div><div class="bt-eg">Petco, Purina</div></div>
+        <div class="brand-tile" onclick="toggleBrand(this)"><div class="bt-icon">🏠</div><div class="bt-name">Home</div><div class="bt-eg">IKEA, Wayfair</div></div>
+      </div>
+
+      <div class="bc-label">Finance & tech</div>
+      <div class="brand-grid">
+        <div class="brand-tile" onclick="toggleBrand(this)"><div class="bt-icon">🏦</div><div class="bt-name">Financial</div><div class="bt-eg">TD, RBC, KOHO</div></div>
+        <div class="brand-tile" onclick="toggleBrand(this)"><div class="bt-icon">📱</div><div class="bt-name">Tech & apps</div><div class="bt-eg">Rogers, Apple</div></div>
+        <div class="brand-tile" onclick="toggleBrand(this)"><div class="bt-icon">🚗</div><div class="bt-name">Automotive</div><div class="bt-eg">Toyota, Kia</div></div>
+      </div>
+
+      <div class="bi-footer">
+        <div class="bi-sel"><strong id="brand-count">3</strong> selected</div>
+        <button class="btn btn-p" onclick="goTo('s-matched','creator.hashtagpaid.app/dashboard/matched');markStep(4)">See your matched campaigns →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════
+     S4 — MATCHED CAMPAIGNS
+══════════════════════════ -->
+<div class="screen" id="s-matched">
+  <div class="matched-layout">
+
+    <div class="match-hero">
+      <div class="mh-icon">✨</div>
+      <div>
+        <div class="mh-title">Your profile is live. Here's what we found.</div>
+        <div class="mh-sub">Based on your profile and brand interests, we found campaigns you could be a great fit for. These update as new campaigns are added.</div>
+        <div class="mh-stats">
+          <div class="mhs"><div class="mhs-n">14</div><div class="mhs-l">campaign matches</div></div>
+          <div class="mhs"><div class="mhs-n">96%</div><div class="mhs-l">top match score</div></div>
+          <div class="mhs"><div class="mhs-n">$1,200</div><div class="mhs-l">avg. value</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-title">Top matches for you <span class="tag-sm tag-green">Based on your profile</span></div>
+    <div class="camp-grid">
+      <div class="camp-card" onclick="showToast('Opening RBC Spring 2026…')">
+        <div class="camp-thumb ct1">🏦</div>
+        <div class="camp-body">
+          <div class="camp-brand">RBC</div>
+          <div class="camp-name">Spring Lifestyle 2026</div>
+          <div class="camp-bottom"><span class="camp-score">96% match</span><span class="camp-cta">View →</span></div>
+        </div>
+      </div>
+      <div class="camp-card" onclick="showToast('Opening Sephora campaign…')">
+        <div class="camp-thumb ct2">💄</div>
+        <div class="camp-body">
+          <div class="camp-brand">Sephora Canada</div>
+          <div class="camp-name">Spring Beauty Edit</div>
+          <div class="camp-bottom"><span class="camp-score">91% match</span><span class="camp-cta">View →</span></div>
+        </div>
+      </div>
+      <div class="camp-card" onclick="showToast('Opening Loblaws campaign…')">
+        <div class="camp-thumb ct3">🛒</div>
+        <div class="camp-body">
+          <div class="camp-brand">Loblaws</div>
+          <div class="camp-name">Family Moments Q2</div>
+          <div class="camp-bottom"><span class="camp-score">88% match</span><span class="camp-cta">View →</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="why-box">
+      <div class="wb-title">Why you're matching on these</div>
+      <div class="wb-row"><span class="wb-icon">✓</span><div class="wb-text"><strong>Lifestyle + Wellness categories</strong> — your content matches what these brands are looking for</div></div>
+      <div class="wb-row"><span class="wb-icon">✓</span><div class="wb-text"><strong>Toronto, CA</strong> — all three campaigns are targeting the Canadian market</div></div>
+      <div class="wb-row"><span class="wb-icon">✓</span><div class="wb-text"><strong>English + French</strong> — bilingual creators are in high demand for RBC and Loblaws</div></div>
+      <div class="wb-row"><span class="wb-icon">~</span><div class="wb-text"><strong>Family status + pets</strong> — completing more optional fields would unlock Huggies, Purina and pet brand matches</div></div>
+    </div>
+
+    <div class="q3-box">
+      <div class="q3-label">Coming in Q3</div>
+      <div class="q3-text">We're building <strong>direct campaign invitations</strong> — brands will be able to reach out to you directly based on your profile match. The more complete your profile, the more likely you are to receive direct invites.</div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let navHistory = [];
+
+const URLS = {
+  's-required': 'creator.hashtagpaid.app/profile/setup',
+  's-survey':   'creator.hashtagpaid.app/profile/about-you',
+  's-brands':   'creator.hashtagpaid.app/profile/brand-interests',
+  's-matched':  'creator.hashtagpaid.app/dashboard/matched'
+};
+
+function goTo(screenId, url) {
+  const cur = document.querySelector('.screen.active');
+  if (cur) navHistory.push(cur.id);
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(screenId).classList.add('active');
+  document.getElementById('c-url').textContent = url || URLS[screenId] || '';
+}
+
+function goBack() {
+  if (navHistory.length > 0) {
+    const prev = navHistory.pop();
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(prev).classList.add('active');
+    document.getElementById('c-url').textContent = URLS[prev] || '';
+  }
+}
+
+function markStep(n) {
+  // Update step nav visuals
+  const circles = {2:'step2-circle', 3:'step3-circle', 4:'step4-circle'};
+  const items = {2:'step2-item', 3:'step3-item', 4:'step4-item'};
+  const conns = {3:'conn-2-3', 4:'conn-3-4'};
+  for (let i = 2; i <= n; i++) {
+    if (circles[i]) { const c = document.getElementById(circles[i]); if(c){ c.className='step-circle c-done'; c.textContent='✓'; } }
+    if (items[i]) { const it = document.getElementById(items[i]); if(it){ it.classList.remove('active'); it.classList.add('done'); } }
+    if (conns[i]) { const cn = document.getElementById(conns[i]); if(cn) cn.classList.add('done'); }
+  }
+  if (n < 4) {
+    const nextCircle = document.getElementById('step'+(n+1)+'-circle');
+    const nextItem = document.getElementById('step'+(n+1)+'-item');
+    if (nextCircle) { nextCircle.className = 'step-circle c-active'; nextCircle.textContent = n+1; }
+    if (nextItem) { nextItem.classList.add('active'); }
+  }
+}
+
+function togglePill(el) { el.classList.toggle('sel'); }
+
+function selOne(el, group) {
+  const parent = el.parentElement;
+  parent.querySelectorAll('.pill').forEach(p => p.classList.remove('sel'));
+  el.classList.add('sel');
+  // Unlock ch on step 1
+  if (group === 's1' && el.textContent !== 'Prefer not to say') markUnlock('ul-ch');
+}
+
+function markUnlock(id) {
+  const el = document.getElementById(id);
+  if (el && !el.classList.contains('done')) {
+    el.classList.add('done');
+    el.textContent = '✓';
+  }
+}
+
+function survNext(step) {
+  // Auto-mark based on selection
+  const stepMap = {1:'ul-ch', 2:'ul-pt'};
+  const s = document.getElementById('surv-' + step);
+  if (s) {
+    const sel = s.querySelector('.pill.sel');
+    if (sel && stepMap[step]) markUnlock(stepMap[step]);
+    s.style.display = 'none';
+  }
+  const next = document.getElementById('surv-' + (step + 1));
+  if (next) next.style.display = 'block';
+}
+
+function toggleBrand(el) {
+  el.classList.toggle('sel');
+  document.getElementById('brand-count').textContent = document.querySelectorAll('.brand-tile.sel').length;
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+</script>
+</body>
 </html>
