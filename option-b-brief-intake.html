@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Option B — Brief Intake & Auto-Match</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#0F0F12;--surface:#17171C;--card:#1E1E26;--border:#2A2A35;--soft:#22222C;
+  --text:#F0EEE8;--muted:#8A8899;--faint:#44444F;
+  --blurple:#4E4EFF;--bdim:#2A2A8A;--purple:#8383FF;
+  --green:#2D9E5F;--gdim:#1A3D2B;--red:#D94F4F;--rdim:#3D1A1A;--orange:#E8842A;
+  --tag:#252530;--mono:'IBM Plex Mono',monospace;--sans:'DM Sans',sans-serif;
+}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);height:100vh;overflow:hidden;display:flex;flex-direction:column;}
+.chrome{background:#0A0A0D;border-bottom:1px solid var(--border);padding:0 18px;display:flex;align-items:center;height:46px;gap:12px;flex-shrink:0;}
+.dots{display:flex;gap:5px;}
+.dot{width:10px;height:10px;border-radius:50%;}
+.dr{background:#FF5F57;}.dy{background:#FFBD2E;}.dg{background:#28C840;}
+.back{width:26px;height:26px;border-radius:5px;background:var(--card);border:none;cursor:pointer;color:var(--muted);font-size:13px;display:flex;align-items:center;justify-content:center;}
+.back:hover{background:var(--border);}
+.url-bar{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:4px 10px;font-family:var(--mono);font-size:11px;color:var(--muted);}
+.label{font-family:var(--mono);font-size:10px;color:var(--faint);}
+.app-nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;height:44px;flex-shrink:0;gap:0;}
+.nav-logo{width:56px;height:12px;background:var(--faint);border-radius:3px;margin-right:28px;opacity:.35;}
+.ni{height:44px;display:flex;align-items:center;padding:0 14px;font-size:12px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;font-weight:500;}
+.ni.active{color:var(--text);border-bottom-color:var(--blurple);}
+.nav-r{margin-left:auto;}.nav-av{width:26px;height:26px;border-radius:50%;background:var(--faint);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;}
+.screen{display:none;flex:1;overflow:hidden;flex-direction:column;}.screen.active{display:flex;}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:0 16px;height:36px;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;border:none;font-family:var(--sans);transition:all .15s;}
+.btn-p{background:var(--blurple);color:white;}.btn-p:hover{background:#3A3AE8;}
+.btn-s{background:var(--card);color:var(--muted);border:1px solid var(--border);}.btn-s:hover{color:var(--text);}
+.btn-sm{height:28px;padding:0 12px;font-size:11px;border-radius:5px;}
+.btn-lg{height:42px;padding:0 24px;font-size:14px;}
+.pill{padding:9px 14px;border:1.5px solid var(--border);border-radius:7px;font-size:12px;color:var(--muted);cursor:pointer;transition:all .15s;user-select:none;}
+.pill:hover{border-color:var(--muted);color:var(--text);}
+.pill.sel{border-color:var(--blurple);color:var(--text);background:var(--bdim);font-weight:500;}
+.tag-sm{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;}
+.tag-green{background:var(--gdim);color:#4ADE80;}
+.tag-orange{background:#3D2A10;color:var(--orange);}
+.tag-blue{background:var(--bdim);color:var(--purple);}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--card);border:1px solid var(--border);color:var(--text);padding:9px 16px;border-radius:7px;font-size:13px;font-weight:500;z-index:200;transition:transform .25s cubic-bezier(.4,0,.2,1);pointer-events:none;box-shadow:0 8px 32px rgba(0,0,0,.4);}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+/* ── PAGE HEADER ── */
+.ph{padding:14px 24px;border-bottom:1px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.ph-title{font-size:16px;font-weight:600;margin-bottom:2px;}
+.ph-sub{font-size:11px;color:var(--muted);}
+
+/* ── BRIEF LAYOUT ── */
+.brief-layout{flex:1;display:flex;overflow:hidden;}
+.brief-form{flex:1;overflow-y:auto;padding:24px;}
+.brief-preview{width:300px;border-left:1px solid var(--border);padding:20px;overflow-y:auto;background:var(--surface);flex-shrink:0;position:relative;}
+
+/* FORM */
+.form-section{margin-bottom:26px;}
+.fs-title{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--purple);margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.field-group{margin-bottom:14px;}
+.field-label{font-size:12px;font-weight:500;color:var(--muted);margin-bottom:6px;}
+.field-input{background:var(--card);border:1.5px solid var(--border);border-radius:7px;padding:10px 14px;font-size:13px;color:var(--text);width:100%;font-family:var(--sans);transition:border .15s;appearance:none;}
+.field-input:focus{outline:none;border-color:var(--blurple);}
+.field-input::placeholder{color:var(--faint);}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.range-wrap{background:var(--card);border:1.5px solid var(--border);border-radius:7px;padding:10px 14px;display:flex;align-items:center;gap:8px;}
+.range-input{background:transparent;border:none;font-size:13px;color:var(--text);width:90px;font-family:var(--sans);}
+.range-input:focus{outline:none;}
+.range-sep{color:var(--faint);font-size:12px;}
+.pill-wrap{display:flex;flex-wrap:wrap;gap:7px;}
+.excl-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
+.excl-tag{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;background:var(--rdim);color:var(--red);font-size:12px;cursor:pointer;}
+.excl-x{font-size:14px;opacity:.7;}
+
+/* PREVIEW PANEL */
+.preview-sticky{position:sticky;top:0;}
+.preview-title{font-size:13px;font-weight:600;margin-bottom:4px;}
+.preview-sub{font-size:11px;color:var(--muted);margin-bottom:14px;line-height:1.5;}
+.match-count-box{background:var(--bdim);border:1px solid var(--blurple);border-radius:8px;padding:14px;text-align:center;margin-bottom:12px;}
+.mc-num{font-size:32px;font-weight:600;color:var(--purple);font-family:var(--mono);}
+.mc-lbl{font-size:11px;color:var(--muted);margin-top:2px;}
+.signal-rows{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;}
+.sig-row{display:flex;align-items:center;gap:8px;padding:7px 9px;background:var(--card);border-radius:5px;}
+.sig-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.sig-ok{background:var(--green);}
+.sig-warn{background:var(--orange);}
+.sig-off{background:var(--faint);}
+.sig-text{font-size:11px;color:var(--muted);}
+.sig-text strong{color:var(--text);}
+.warning-box{background:#3D2A10;border:1px solid var(--orange);border-radius:7px;padding:10px 12px;font-size:11px;color:var(--orange);line-height:1.5;margin-bottom:12px;}
+
+/* ── RESULTS SCREEN ── */
+.results-layout{flex:1;display:flex;overflow:hidden;}
+.results-list{flex:1;overflow-y:auto;}
+.results-toolbar{padding:10px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surface);flex-shrink:0;}
+.rt-count{font-family:var(--mono);font-size:11px;color:var(--muted);}
+.t-head{display:grid;grid-template-columns:40px 220px 80px 90px 80px 90px 1fr;padding:8px 20px;background:var(--bg);border-bottom:1px solid var(--border);position:sticky;top:0;}
+.th{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);}
+.c-row{display:grid;grid-template-columns:40px 220px 80px 90px 80px 90px 1fr;padding:10px 20px;border-bottom:1px solid var(--soft);align-items:center;cursor:pointer;background:var(--surface);transition:background .1s;}
+.c-row:hover{background:var(--card);}
+.c-row:hover .row-acts{opacity:1;}
+.c-av{width:30px;height:30px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;}
+.c-name{font-size:12px;font-weight:500;margin-bottom:1px;}
+.c-hdl{font-family:var(--mono);font-size:10px;color:var(--faint);}
+.metric{font-family:var(--mono);font-size:12px;color:var(--text);}
+.metric.good{color:#4ADE80;}
+.match-pill{display:inline-flex;align-items:center;padding:3px 8px;border-radius:20px;font-family:var(--mono);font-size:11px;font-weight:500;}
+.row-acts{display:flex;gap:5px;justify-content:flex-end;opacity:0;transition:opacity .15s;}
+
+/* RIGHT DETAIL PANE */
+.detail-pane{width:320px;border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;background:var(--surface);}
+.dp-hdr{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.dp-av{width:40px;height:40px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;}
+.dp-name{font-size:14px;font-weight:600;}
+.dp-hdl{font-family:var(--mono);font-size:10px;color:var(--faint);}
+.dp-score{margin-left:auto;text-align:center;}
+.dp-score-n{font-family:var(--mono);font-size:18px;font-weight:600;color:#4ADE80;}
+.dp-score-l{font-size:10px;color:var(--green);}
+.dp-body{flex:1;overflow-y:auto;padding:14px 16px;}
+.dp-section{margin-bottom:14px;}
+.dp-sec-title{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--faint);margin-bottom:8px;}
+.post-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;border-radius:5px;overflow:hidden;margin-bottom:10px;}
+.pc{aspect-ratio:1;}
+.pc1{background:#1a1a3a;}.pc2{background:#1a2d2a;}.pc3{background:#2d1a1a;}.pc4{background:#16213e;}.pc5{background:#0d3a2a;}.pc6{background:#3a1a0d;}
+.stat-pair{display:flex;justify-content:space-between;margin-bottom:6px;font-size:11px;}
+.sk{color:var(--muted);}
+.sv{font-family:var(--mono);font-weight:500;}
+.reason-row{display:flex;align-items:flex-start;gap:7px;margin-bottom:7px;font-size:11px;}
+.ri{font-size:12px;flex-shrink:0;margin-top:1px;}
+.rt{color:var(--muted);line-height:1.4;}
+.rt strong{color:var(--text);}
+.dp-foot{padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:7px;}
+.btn-ok{flex:1;height:32px;background:var(--green);color:white;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;border:none;font-family:var(--sans);}
+.btn-rm{flex:1;height:32px;background:var(--rdim);color:var(--red);border:1px solid #3D2020;border-radius:6px;font-size:12px;cursor:pointer;font-family:var(--sans);}
+</style>
+</head>
+<body>
+
+<div class="chrome">
+  <div class="dots"><div class="dot dr"></div><div class="dot dy"></div><div class="dot dg"></div></div>
+  <button class="back" onclick="goBack()">←</button>
+  <div class="url-bar" id="url">dashboard.hashtagpaid.com/campaigns/new/brief</div>
+  <span class="label">Option B — Brief Intake & Auto-Match · #paid · Apr 2026</span>
+</div>
+
+<div class="app-nav">
+  <div class="nav-logo"></div>
+  <div class="ni">Campaigns</div>
+  <div class="ni active" id="nav-lbl">RBC — Spring 2026</div>
+  <div class="nav-r"><div class="nav-av">KD</div></div>
+</div>
+
+<!-- ── S1: BRIEF INTAKE ── -->
+<div class="screen active" id="s-brief">
+  <div class="ph">
+    <div><div class="ph-title">Campaign brief</div><div class="ph-sub">Define what you're looking for — auto-matching will run against these requirements</div></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-s btn-sm" onclick="showToast('Draft saved ✓')">Save draft</button>
+      <button class="btn btn-p" onclick="runMatch()">Run auto-match →</button>
+    </div>
+  </div>
+
+  <div class="brief-layout">
+    <div class="brief-form">
+
+      <div class="form-section">
+        <div class="fs-title">Hard filters <span class="tag-sm tag-blue">Always applied</span></div>
+        <div class="field-row">
+          <div class="field-group">
+            <div class="field-label">Platform</div>
+            <select class="field-input" onchange="updatePreview()">
+              <option>Instagram</option><option>TikTok</option><option>YouTube</option><option>Instagram + TikTok</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <div class="field-label">Location</div>
+            <select class="field-input" onchange="updatePreview()">
+              <option>Canada</option><option>United States</option><option>Canada + US</option><option>UK</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <div class="field-label">Follower range</div>
+            <div class="range-wrap">
+              <input class="range-input" value="50,000" oninput="updatePreview()">
+              <span class="range-sep">—</span>
+              <input class="range-input" value="250,000" oninput="updatePreview()">
+            </div>
+          </div>
+          <div class="field-group">
+            <div class="field-label">Min. engagement rate</div>
+            <input class="field-input" value="3.5%" oninput="updatePreview()">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <div class="field-label">Max. rate per post</div>
+            <input class="field-input" value="$2,000" oninput="updatePreview()">
+          </div>
+          <div class="field-group">
+            <div class="field-label">Roster size needed</div>
+            <input class="field-input" value="8–12 creators" oninput="updatePreview()">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="fs-title">Content fit <span class="tag-sm tag-orange">Qualitative — needs survey data</span></div>
+        <div class="field-group">
+          <div class="field-label">Content categories</div>
+          <div class="pill-wrap">
+            <div class="pill sel" onclick="togglePill(this)">Lifestyle</div>
+            <div class="pill sel" onclick="togglePill(this)">Wellness</div>
+            <div class="pill" onclick="togglePill(this)">Fitness</div>
+            <div class="pill" onclick="togglePill(this)">Food & Drink</div>
+            <div class="pill" onclick="togglePill(this)">Beauty</div>
+            <div class="pill" onclick="togglePill(this)">Family</div>
+            <div class="pill" onclick="togglePill(this)">Finance</div>
+          </div>
+        </div>
+        <div class="field-group" style="margin-top:12px;">
+          <div class="field-label">Brand vibe</div>
+          <div class="pill-wrap">
+            <div class="pill sel" onclick="togglePill(this)">Aspirational</div>
+            <div class="pill" onclick="togglePill(this)">Relatable</div>
+            <div class="pill" onclick="togglePill(this)">Educational</div>
+            <div class="pill" onclick="togglePill(this)">Entertaining</div>
+            <div class="pill" onclick="togglePill(this)">Premium</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="fs-title">Creator profile requirements <span class="tag-sm tag-orange">Needs survey data</span></div>
+        <div class="field-row">
+          <div class="field-group">
+            <div class="field-label">Family status</div>
+            <select class="field-input" onchange="updatePreview()">
+              <option>Any</option><option>Has children</option><option>No children</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <div class="field-label">Language</div>
+            <select class="field-input" onchange="updatePreview()">
+              <option>Any</option><option>English</option><option>French</option><option>Bilingual EN+FR</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <div class="field-label">Pet ownership</div>
+            <select class="field-input" onchange="updatePreview()">
+              <option>Any</option><option>Has pets</option><option>No pets</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <div class="field-label">Profession</div>
+            <select class="field-input" onchange="updatePreview()">
+              <option>Any</option><option>Full-time creator</option><option>Healthcare</option><option>Finance</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="fs-title">Exclusions</div>
+        <div class="field-group">
+          <div class="field-label">Competitor brands to exclude</div>
+          <div class="excl-tags" id="excl-tags">
+            <span class="excl-tag" onclick="removeExcl(this)">TD Bank <span class="excl-x">×</span></span>
+            <span class="excl-tag" onclick="removeExcl(this)">Scotiabank <span class="excl-x">×</span></span>
+          </div>
+          <input class="field-input" placeholder="Type a brand name and press Enter…" onkeydown="addExcl(event,this)">
+        </div>
+      </div>
+    </div>
+
+    <!-- PREVIEW PANEL -->
+    <div class="brief-preview">
+      <div class="preview-sticky">
+        <div class="preview-title">Auto-match preview</div>
+        <div class="preview-sub">Updates live as you fill in the brief. Qualitative fields require creator survey data.</div>
+        <div class="match-count-box">
+          <div class="mc-num" id="mc-num">847</div>
+          <div class="mc-lbl">creators match your brief</div>
+        </div>
+        <div class="warning-box">⚠ Qualitative filters limited — creator survey data is still being collected. Results will improve as more creators complete their profiles.</div>
+        <div class="signal-rows">
+          <div class="sig-row"><div class="sig-dot sig-ok"></div><div class="sig-text"><strong>Platform + location</strong> — 18,400 creators</div></div>
+          <div class="sig-row"><div class="sig-dot sig-ok"></div><div class="sig-text"><strong>Follower + ER range</strong> — 4,200 qualified</div></div>
+          <div class="sig-row"><div class="sig-dot sig-ok"></div><div class="sig-text"><strong>Rate max</strong> — 847 qualified</div></div>
+          <div class="sig-row"><div class="sig-dot sig-warn"></div><div class="sig-text"><strong>Content categories</strong> — partial data</div></div>
+          <div class="sig-row"><div class="sig-dot sig-off"></div><div class="sig-text"><strong>Family status</strong> — no data yet</div></div>
+          <div class="sig-row"><div class="sig-dot sig-off"></div><div class="sig-text"><strong>Language</strong> — no data yet</div></div>
+          <div class="sig-row"><div class="sig-dot sig-ok"></div><div class="sig-text"><strong>Exclusions</strong> — 2 brands filtered</div></div>
+        </div>
+        <button class="btn btn-p" style="width:100%;" onclick="runMatch()">Run auto-match →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── S2: RESULTS ── -->
+<div class="screen" id="s-results">
+  <div class="ph">
+    <div><div class="ph-title">Auto-match results</div><div class="ph-sub">847 creators matched · RBC Spring 2026 brief · sorted by match score</div></div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-s btn-sm" onclick="goBack()">← Edit brief</button>
+      <button class="btn btn-s btn-sm" onclick="showToast('Exported to CSV ↓')">↓ Export</button>
+      <button class="btn btn-p btn-sm" onclick="showToast('Opt-ins sent to 3 approved creators!')">Send opt-ins (3) →</button>
+    </div>
+  </div>
+  <div class="results-layout">
+    <div class="results-list">
+      <div class="results-toolbar">
+        <span class="rt-count">847 matches · showing 1–20</span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-s btn-sm">Sort: Score ↓</button>
+          <button class="btn btn-s btn-sm">Filter ▾</button>
+        </div>
+      </div>
+      <div class="t-head">
+        <div class="th"></div>
+        <div class="th">Creator</div>
+        <div class="th">Platform</div>
+        <div class="th">Followers</div>
+        <div class="th">ER</div>
+        <div class="th">Match</div>
+        <div class="th"></div>
+      </div>
+
+      <div class="c-row" onclick="selResult('sarah',this)">
+        <div class="c-av" style="background:#2D2550;">SC</div>
+        <div><div class="c-name">Sarah Chen</div><div class="c-hdl">@sarahchen.co</div></div>
+        <div class="metric">IG + TT</div>
+        <div><div class="metric">142K</div></div>
+        <div class="metric good">4.2%</div>
+        <div><span class="match-pill" style="background:#1A3D2B;color:#4ADE80;">96%</span></div>
+        <div class="row-acts">
+          <button class="btn btn-s btn-sm" onclick="e(event);selResult('sarah',null)">View</button>
+          <button class="btn btn-p btn-sm" onclick="e(event);showToast('Sarah Chen added to shortlist ✓')">+ Add</button>
+        </div>
+      </div>
+      <div class="c-row" onclick="selResult('priya',this)">
+        <div class="c-av" style="background:#2D2040;">PM</div>
+        <div><div class="c-name">Priya Mehta</div><div class="c-hdl">@priyamehta_</div></div>
+        <div class="metric">IG</div>
+        <div><div class="metric">210K</div></div>
+        <div class="metric">3.8%</div>
+        <div><span class="match-pill" style="background:#1A3D2B;color:#4ADE80;">91%</span></div>
+        <div class="row-acts">
+          <button class="btn btn-s btn-sm" onclick="e(event);selResult('priya',null)">View</button>
+          <button class="btn btn-p btn-sm" onclick="e(event);showToast('Priya Mehta added ✓')">+ Add</button>
+        </div>
+      </div>
+      <div class="c-row" onclick="selResult('marcus',this)">
+        <div class="c-av" style="background:#1A2D3A;">MW</div>
+        <div><div class="c-name">Marcus Williams</div><div class="c-hdl">@marcuswill</div></div>
+        <div class="metric">TT</div>
+        <div><div class="metric">89K</div></div>
+        <div class="metric good">6.1%</div>
+        <div><span class="match-pill" style="background:#1A2D2B;color:#6ADE9A;">88%</span></div>
+        <div class="row-acts">
+          <button class="btn btn-s btn-sm" onclick="e(event);selResult('marcus',null)">View</button>
+          <button class="btn btn-p btn-sm" onclick="e(event);showToast('Marcus Williams added ✓')">+ Add</button>
+        </div>
+      </div>
+      <div class="c-row" onclick="selResult('jenna',this)">
+        <div class="c-av" style="background:#1A2D2A;">JP</div>
+        <div><div class="c-name">Jenna Park</div><div class="c-hdl">@jennapark.ca</div></div>
+        <div class="metric">TT + IG</div>
+        <div><div class="metric">54K</div></div>
+        <div class="metric good">7.2%</div>
+        <div><span class="match-pill" style="background:#1A2D2B;color:#6ADE9A;">84%</span></div>
+        <div class="row-acts">
+          <button class="btn btn-s btn-sm" onclick="e(event);selResult('jenna',null)">View</button>
+          <button class="btn btn-p btn-sm" onclick="e(event);showToast('Jenna Park added ✓')">+ Add</button>
+        </div>
+      </div>
+      <div class="c-row" onclick="selResult('amelia',this)" style="opacity:.7;">
+        <div class="c-av" style="background:#3A1A1A;">AT</div>
+        <div><div class="c-name">Amelia Torres</div><div class="c-hdl">@ameliatorres</div></div>
+        <div class="metric">IG + YT</div>
+        <div><div class="metric">67K</div></div>
+        <div class="metric">5.5%</div>
+        <div><span class="match-pill" style="background:#1E1E26;color:var(--muted);">71%</span></div>
+        <div class="row-acts">
+          <button class="btn btn-s btn-sm" onclick="e(event);selResult('amelia',null)">View</button>
+          <button class="btn btn-p btn-sm" onclick="e(event);showToast('Amelia Torres added ✓')">+ Add</button>
+        </div>
+      </div>
+      <div style="padding:14px 20px;font-size:12px;color:var(--faint);text-align:center;border-bottom:1px solid var(--soft);">+ 842 more matches · <span style="cursor:pointer;color:var(--blurple);" onclick="showToast('Loading…')">Load more</span></div>
+    </div>
+
+    <!-- DETAIL PANE -->
+    <div class="detail-pane">
+      <div class="dp-hdr" id="dp-hdr">
+        <div class="dp-av" id="dp-av" style="background:#2D2550;">SC</div>
+        <div>
+          <div class="dp-name" id="dp-name">Sarah Chen</div>
+          <div class="dp-hdl" id="dp-hdl">@sarahchen.co · IG + TT</div>
+        </div>
+        <div class="dp-score">
+          <div class="dp-score-n" id="dp-score-n">96%</div>
+          <div class="dp-score-l">match</div>
+        </div>
+      </div>
+      <div class="dp-body">
+        <div class="dp-section">
+          <div class="dp-sec-title">Recent posts</div>
+          <div class="post-grid">
+            <div class="pc pc1"></div><div class="pc pc2"></div><div class="pc pc3"></div>
+            <div class="pc pc4"></div><div class="pc pc5"></div><div class="pc pc6"></div>
+          </div>
+        </div>
+        <div class="dp-section">
+          <div class="dp-sec-title">Key metrics</div>
+          <div class="stat-pair"><span class="sk">Followers</span><span class="sv" id="dp-fol">142,400</span></div>
+          <div class="stat-pair"><span class="sk">ER</span><span class="sv" id="dp-er" style="color:#4ADE80;">4.2%</span></div>
+          <div class="stat-pair"><span class="sk">IG post rate</span><span class="sv" id="dp-rate">$1,200</span></div>
+          <div class="stat-pair"><span class="sk">CA audience</span><span class="sv" id="dp-aud" style="color:#4ADE80;">68%</span></div>
+        </div>
+        <div class="dp-section">
+          <div class="dp-sec-title">Why matched</div>
+          <div id="dp-reasons">
+            <div class="reason-row"><span class="ri">✓</span><div class="rt"><strong>Lifestyle + Wellness</strong> — matches brief categories</div></div>
+            <div class="reason-row"><span class="ri">✓</span><div class="rt"><strong>Has children</strong> — family signal from survey</div></div>
+            <div class="reason-row"><span class="ri">✓</span><div class="rt"><strong>EN + FR speaker</strong> — bilingual, matches CA market</div></div>
+            <div class="reason-row"><span class="ri">✓</span><div class="rt"><strong>No brand conflicts</strong> — clean exclusion check</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="dp-foot">
+        <button class="btn-rm" onclick="showToast('Removed from results')">✗ Remove</button>
+        <button class="btn-ok" onclick="showToast('Added to shortlist ✓')">✓ Add to shortlist</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+let navHist=[];
+const creators={
+  sarah:{av:'SC',bg:'#2D2550',name:'Sarah Chen',hdl:'@sarahchen.co · IG + TT',score:'96%',fol:'142,400',er:'4.2%',rate:'$1,200',aud:'68% CA',reasons:'<div class="reason-row"><span class="ri">✓</span><div class="rt"><strong>Lifestyle + Wellness</strong> — matches brief categories</div></div><div class="reason-row"><span class="ri">✓</span><div class="rt"><strong>Has children</strong> — family signal from survey</div></div><div class="reason-row"><span class="ri">✓</span><div class="rt"><strong>EN + FR speaker</strong> — bilingual, matches CA market</div></div><div class="reason-row"><span class="ri">✓</span><div class="rt"><strong>No brand conflicts</strong> — clean exclusion check</div></div>'},
+  priya:{av:'PM',bg:'#2D2040',name:'Priya Mehta',hdl:'@priyamehta_ · IG',score:'91%',fol:'210,000',er:'3.8%',rate:'$2,100',aud:'55% CA',reasons:'<div class="reason-row"><span class="ri">✓</span><div class="rt"><strong>Food + Travel</strong> — adjacent to Lifestyle</div></div><div class="reason-row"><span class="ri">✓</span><div class="rt"><strong>Survey 90% complete</strong> — high confidence match</div></div><div class="reason-row"><span class="ri">✓</span><div class="rt"><strong>No conflicts</strong> — clean exclusion check</div></div>'},
+  marcus:{av:'MW',bg:'#1A2D3A',name:'Marcus Williams',hdl:'@marcuswill · TT',score:'88%',fol:'89,000',er:'6.1%',rate:'$850',aud:'72% US',reasons:'<div class="reason-row"><span class="ri">✓</span><div class="rt"><strong>High ER 6.1%</strong> — well above 3.5% min</div></div><div class="reason-row"><span class="ri">~</span><div class="rt"><strong>Survey incomplete</strong> — qualitative match inferred</div></div>'},
+  jenna:{av:'JP',bg:'#1A2D2A',name:'Jenna Park',hdl:'@jennapark.ca · TT + IG',score:'84%',fol:'54,000',er:'7.2%',rate:'$550',aud:'91% CA',reasons:'<div class="reason-row"><span class="ri">✓</span><div class="rt"><strong>Has a cat + French</strong> — survey data confirmed</div></div><div class="reason-row"><span class="ri">✓</span><div class="rt"><strong>91% CA audience</strong> — strong market fit</div></div>'},
+  amelia:{av:'AT',bg:'#3A1A1A',name:'Amelia Torres',hdl:'@ameliatorres · IG + YT',score:'71%',fol:'67,000',er:'5.5%',rate:'$680',aud:'80% CA',reasons:'<div class="reason-row"><span class="ri">✓</span><div class="rt"><strong>Beauty + Lifestyle</strong> — category match</div></div><div class="reason-row"><span class="ri">~</span><div class="rt"><strong>Survey incomplete</strong> — qualitative data missing</div></div>'}
+};
+function goBack(){
+  if(navHist.length>0){
+    const p=navHist.pop();
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById(p).classList.add('active');
+    document.getElementById('url').textContent=p==='s-brief'?'dashboard.hashtagpaid.com/campaigns/new/brief':'dashboard.hashtagpaid.com/campaigns/2847/auto-match';
+  }
+}
+function runMatch(){
+  navHist.push('s-brief');
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('s-results').classList.add('active');
+  document.getElementById('url').textContent='dashboard.hashtagpaid.com/campaigns/2847/auto-match';
+  document.getElementById('nav-lbl').textContent='Auto-match results';
+}
+function selResult(key,rowEl){
+  if(rowEl){document.querySelectorAll('.c-row').forEach(r=>r.style.background='');rowEl.style.background='var(--bdim)';}
+  const c=creators[key];
+  document.getElementById('dp-av').textContent=c.av;
+  document.getElementById('dp-av').style.background=c.bg;
+  document.getElementById('dp-name').textContent=c.name;
+  document.getElementById('dp-hdl').textContent=c.hdl;
+  document.getElementById('dp-score-n').textContent=c.score;
+  document.getElementById('dp-fol').textContent=c.fol;
+  document.getElementById('dp-er').textContent=c.er;
+  document.getElementById('dp-rate').textContent=c.rate;
+  document.getElementById('dp-aud').textContent=c.aud;
+  document.getElementById('dp-reasons').innerHTML=c.reasons;
+}
+function togglePill(el){el.classList.toggle('sel');updatePreview();}
+function updatePreview(){
+  const n=Math.max(200,847+Math.floor(Math.random()*80)-30);
+  document.getElementById('mc-num').textContent=n.toLocaleString();
+}
+function addExcl(e,input){if(e.key==='Enter'&&input.value.trim()){const t=document.createElement('span');t.className='excl-tag';t.innerHTML=input.value.trim()+' <span class="excl-x">×</span>';t.onclick=function(){this.remove();};document.getElementById('excl-tags').appendChild(t);input.value='';updatePreview();showToast('Brand added to exclusions');}}
+function removeExcl(el){el.remove();updatePreview();}
+function e(ev){ev.stopPropagation();}
+let tt;function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2400);}
+</script>
+</body>
+</html>

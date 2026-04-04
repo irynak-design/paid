@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Option C — Shortlist as Review Layer</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#0F0F12;--surface:#17171C;--card:#1E1E26;--border:#2A2A35;--soft:#22222C;
+  --text:#F0EEE8;--muted:#8A8899;--faint:#44444F;
+  --blurple:#4E4EFF;--bdim:#2A2A8A;--purple:#8383FF;
+  --green:#2D9E5F;--gdim:#1A3D2B;--red:#D94F4F;--rdim:#3D1A1A;--orange:#E8842A;
+  --tag:#252530;--mono:'IBM Plex Mono',monospace;--sans:'DM Sans',sans-serif;
+}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);height:100vh;overflow:hidden;display:flex;flex-direction:column;}
+.chrome{background:#0A0A0D;border-bottom:1px solid var(--border);padding:0 18px;display:flex;align-items:center;height:46px;gap:12px;flex-shrink:0;}
+.dots{display:flex;gap:5px;}.dot{width:10px;height:10px;border-radius:50%;}
+.dr{background:#FF5F57;}.dy{background:#FFBD2E;}.dg{background:#28C840;}
+.url-bar{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:4px 10px;font-family:var(--mono);font-size:11px;color:var(--muted);}
+.label{font-family:var(--mono);font-size:10px;color:var(--faint);}
+.app-nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;height:44px;flex-shrink:0;}
+.nav-logo{width:56px;height:12px;background:var(--faint);border-radius:3px;margin-right:28px;opacity:.35;}
+.ni{height:44px;display:flex;align-items:center;padding:0 14px;font-size:12px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;font-weight:500;}
+.ni.active{color:var(--text);border-bottom-color:var(--blurple);}
+.nav-r{margin-left:auto;}.nav-av{width:26px;height:26px;border-radius:50%;background:var(--faint);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:0 16px;height:36px;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;border:none;font-family:var(--sans);transition:all .15s;}
+.btn-p{background:var(--blurple);color:white;}.btn-p:hover{background:#3A3AE8;}
+.btn-s{background:var(--card);color:var(--muted);border:1px solid var(--border);}.btn-s:hover{color:var(--text);}
+.btn-g{background:var(--green);color:white;}
+.btn-sm{height:28px;padding:0 12px;font-size:11px;border-radius:5px;}
+.btn-lg{height:40px;padding:0 20px;font-size:13px;}
+.tag-sm{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500;}
+.tg{background:var(--gdim);color:#4ADE80;}
+.to{background:#3D2A10;color:var(--orange);}
+.tb{background:var(--bdim);color:var(--purple);}
+.tt2{background:var(--tag);color:var(--muted);}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(60px);background:var(--card);border:1px solid var(--border);color:var(--text);padding:9px 16px;border-radius:7px;font-size:13px;font-weight:500;z-index:200;transition:transform .25s cubic-bezier(.4,0,.2,1);pointer-events:none;box-shadow:0 8px 32px rgba(0,0,0,.4);}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+/* PAGE HEADER */
+.ph{padding:12px 24px;border-bottom:1px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.ph-title{font-size:15px;font-weight:600;margin-bottom:2px;}
+.ph-sub{font-size:11px;color:var(--muted);}
+
+/* LAYOUT */
+.sl-layout{flex:1;display:flex;overflow:hidden;}
+
+/* LEFT LIST */
+.sl-list-col{width:260px;border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.sl-hdr{padding:12px 16px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.sl-title{font-size:13px;font-weight:600;margin-bottom:7px;display:flex;align-items:center;gap:8px;}
+.sl-legend{display:flex;gap:8px;flex-wrap:wrap;}
+.sl-leg{display:flex;align-items:center;gap:4px;font-size:10px;font-family:var(--mono);color:var(--muted);}
+.leg-dot{width:7px;height:7px;border-radius:50%;}
+.sl-items{flex:1;overflow-y:auto;}
+.sl-item{display:flex;align-items:center;gap:9px;padding:10px 16px;border-bottom:1px solid var(--soft);cursor:pointer;transition:background .1s;}
+.sl-item:hover{background:var(--card);}
+.sl-item.active{background:var(--card);border-left:2px solid var(--blurple);padding-left:14px;}
+.sl-av{width:32px;height:32px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;}
+.sl-name{font-size:12px;font-weight:500;margin-bottom:2px;}
+.sl-meta{font-family:var(--mono);font-size:10px;color:var(--faint);}
+.sl-match{font-family:var(--mono);font-size:10px;font-weight:500;color:var(--purple);margin-left:auto;flex-shrink:0;}
+.sl-status{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.sp{background:var(--faint);}.sok{background:var(--green);}.srm{background:var(--red);}
+
+/* DETAIL PANE */
+.det-col{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.det-panel{flex:1;display:none;flex-direction:column;overflow:hidden;}
+.det-panel.active{display:flex;}
+.det-hdr{padding:16px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;flex-shrink:0;}
+.det-av{width:48px;height:48px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:600;}
+.det-name{font-size:16px;font-weight:600;margin-bottom:2px;}
+.det-hdl{font-family:var(--mono);font-size:11px;color:var(--faint);}
+.match-badge{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:7px;background:var(--gdim);border:1px solid var(--green);margin-left:auto;}
+.mb-n{font-family:var(--mono);font-size:18px;font-weight:600;color:#4ADE80;}
+.mb-l{font-size:10px;color:var(--green);}
+.det-acts{display:flex;gap:8px;}
+.det-body{flex:1;overflow-y:auto;padding:18px 22px;display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.det-sec{background:var(--card);border-radius:8px;padding:14px;}
+.dst{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--faint);margin-bottom:10px;}
+.post-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;border-radius:7px 7px 0 0;overflow:hidden;margin:-14px -14px 12px;}
+.pc{aspect-ratio:1;}
+.pc1{background:#1a1a3a;}.pc2{background:#1a2d2a;}.pc3{background:#2d1a1a;}
+.pc4{background:#16213e;}.pc5{background:#0d3a2a;}.pc6{background:#3a1a0d;}
+.stat-pair{display:flex;justify-content:space-between;margin-bottom:6px;}
+.sk{font-size:11px;color:var(--muted);}
+.sv{font-family:var(--mono);font-size:11px;font-weight:500;}
+.sv.g{color:#4ADE80;}
+.reasons-list{display:flex;flex-direction:column;gap:6px;}
+.rr{display:flex;align-items:flex-start;gap:7px;font-size:11px;}
+.ri{font-size:12px;flex-shrink:0;margin-top:1px;}
+.rt{color:var(--muted);line-height:1.4;}.rt strong{color:var(--text);}
+.tags-wrap{display:flex;flex-wrap:wrap;gap:5px;}
+.camp-row{display:flex;align-items:center;gap:7px;padding:7px 9px;background:var(--surface);border-radius:5px;border:1px solid var(--border);margin-bottom:7px;}
+.cn{font-size:11px;font-weight:500;flex:1;}
+.cd{font-family:var(--mono);font-size:10px;color:var(--faint);}
+.removed-view{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:var(--faint);padding:24px;}
+.det-footer{padding:12px 22px;border-top:1px solid var(--border);display:flex;gap:10px;align-items:center;background:var(--surface);flex-shrink:0;}
+.foot-note{font-size:11px;color:var(--faint);margin-left:auto;}
+.btn-danger{background:var(--rdim);color:var(--red);border:1px solid #3D2020;}
+</style>
+</head>
+<body>
+
+<div class="chrome">
+  <div class="dots"><div class="dot dr"></div><div class="dot dy"></div><div class="dot dg"></div></div>
+  <div class="url-bar">dashboard.hashtagpaid.com/campaigns/2847/shortlist</div>
+  <span class="label">Option C — Shortlist as Review Layer · #paid · Apr 2026</span>
+</div>
+
+<div class="app-nav">
+  <div class="nav-logo"></div>
+  <div class="ni">Campaigns</div>
+  <div class="ni active">RBC — Spring 2026 · Shortlist</div>
+  <div class="nav-r"><div class="nav-av">KD</div></div>
+</div>
+
+<div class="ph">
+  <div><div class="ph-title">Matched creator shortlist</div><div class="ph-sub">5 creators matched from brief · review each one before sending opt-ins</div></div>
+  <div style="display:flex;gap:8px;">
+    <button class="btn btn-s btn-sm" onclick="toast('Exported to CSV ↓')">↓ Export</button>
+    <button class="btn btn-s btn-sm" onclick="toast('Opening brief…')">← Edit brief</button>
+    <button class="btn btn-p btn-sm" onclick="toast('Opt-ins sent to 3 approved creators!')">Send opt-ins (3) →</button>
+  </div>
+</div>
+
+<div class="sl-layout">
+
+  <!-- LEFT: LIST -->
+  <div class="sl-list-col">
+    <div class="sl-hdr">
+      <div class="sl-title">Review queue <span class="tag-sm tt2" style="font-size:10px;padding:1px 7px;">5</span></div>
+      <div class="sl-legend">
+        <div class="sl-leg"><div class="leg-dot" style="background:var(--green);"></div>Approved (2)</div>
+        <div class="sl-leg"><div class="leg-dot" style="background:var(--red);"></div>Removed (1)</div>
+        <div class="sl-leg"><div class="leg-dot" style="background:var(--faint);"></div>Pending (2)</div>
+      </div>
+    </div>
+    <div class="sl-items">
+      <div class="sl-item active" id="sli-sarah" onclick="sel('sarah',this)">
+        <div class="sl-av" style="background:#2D2550;">SC</div>
+        <div><div class="sl-name">Sarah Chen</div><div class="sl-meta">IG · 142K</div></div>
+        <div class="sl-match">96%</div>
+        <div class="sl-status sp" id="dot-sarah"></div>
+      </div>
+      <div class="sl-item" id="sli-priya" onclick="sel('priya',this)">
+        <div class="sl-av" style="background:#2D2040;">PM</div>
+        <div><div class="sl-name">Priya Mehta</div><div class="sl-meta">IG · 210K</div></div>
+        <div class="sl-match">91%</div>
+        <div class="sl-status sok" id="dot-priya"></div>
+      </div>
+      <div class="sl-item" id="sli-marcus" onclick="sel('marcus',this)">
+        <div class="sl-av" style="background:#1A2D3A;">MW</div>
+        <div><div class="sl-name">Marcus Williams</div><div class="sl-meta">TT · 89K</div></div>
+        <div class="sl-match">88%</div>
+        <div class="sl-status sok" id="dot-marcus"></div>
+      </div>
+      <div class="sl-item" id="sli-amelia" onclick="sel('amelia',this)">
+        <div class="sl-av" style="background:#3A1A1A;">AT</div>
+        <div><div class="sl-name">Amelia Torres</div><div class="sl-meta">IG · 67K</div></div>
+        <div class="sl-match">82%</div>
+        <div class="sl-status srm" id="dot-amelia"></div>
+      </div>
+      <div class="sl-item" id="sli-jenna" onclick="sel('jenna',this)">
+        <div class="sl-av" style="background:#1A2D2A;">JP</div>
+        <div><div class="sl-name">Jenna Park</div><div class="sl-meta">TT · 54K</div></div>
+        <div class="sl-match">79%</div>
+        <div class="sl-status sp" id="dot-jenna"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: DETAIL -->
+  <div class="det-col">
+
+    <!-- SARAH -->
+    <div class="det-panel active" id="det-sarah">
+      <div class="det-hdr">
+        <div class="det-av" style="background:#2D2550;">SC</div>
+        <div><div class="det-name">Sarah Chen</div><div class="det-hdl">@sarahchen.co · Instagram + TikTok</div></div>
+        <div class="match-badge"><div class="mb-n">96%</div><div class="mb-l">match</div></div>
+        <div class="det-acts">
+          <button class="btn btn-s btn-sm btn-danger" onclick="doRemove('sarah')">✗ Remove</button>
+          <button class="btn btn-g btn-sm" onclick="doApprove('sarah')">✓ Approve</button>
+        </div>
+      </div>
+      <div class="det-body">
+        <div class="det-sec" style="grid-column:1/-1;">
+          <div class="dst">Recent posts — vibe check</div>
+          <div class="post-grid"><div class="pc pc1"></div><div class="pc pc2"></div><div class="pc pc3"></div><div class="pc pc4"></div><div class="pc pc5"></div><div class="pc pc6"></div></div>
+          <div style="font-size:11px;color:var(--muted);">6 most recent · <span style="color:var(--blurple);cursor:pointer;" onclick="toast('Opening @sarahchen.co…')">View full profile ↗</span></div>
+        </div>
+        <div class="det-sec">
+          <div class="dst">Key metrics</div>
+          <div class="stat-pair"><span class="sk">Followers</span><span class="sv">142,400</span></div>
+          <div class="stat-pair"><span class="sk">ER</span><span class="sv g">4.2%</span></div>
+          <div class="stat-pair"><span class="sk">CPE</span><span class="sv">$0.82</span></div>
+          <div class="stat-pair"><span class="sk">IG post rate</span><span class="sv">$1,200</span></div>
+          <div class="stat-pair"><span class="sk">CA audience</span><span class="sv g">68%</span></div>
+          <div class="stat-pair"><span class="sk">Female aud.</span><span class="sv">74%</span></div>
+        </div>
+        <div class="det-sec">
+          <div class="dst">Why she was matched</div>
+          <div class="reasons-list">
+            <div class="rr"><span class="ri">✓</span><div class="rt"><strong>Lifestyle + Wellness</strong> — primary categories match brief</div></div>
+            <div class="rr"><span class="ri">✓</span><div class="rt"><strong>Has children</strong> — family signal from survey</div></div>
+            <div class="rr"><span class="ri">✓</span><div class="rt"><strong>EN + FR</strong> — bilingual, matches CA market brief</div></div>
+            <div class="rr"><span class="ri">✓</span><div class="rt"><strong>No brand conflicts</strong> — TD + Scotiabank clean</div></div>
+            <div class="rr"><span class="ri">~</span><div class="rt"><strong>Aspirational vibe</strong> — inferred, not survey-confirmed</div></div>
+          </div>
+        </div>
+        <div class="det-sec">
+          <div class="dst">Qualitative profile</div>
+          <div class="tags-wrap" style="margin-bottom:9px;">
+            <span class="tag-sm tg">Has children ✓</span>
+            <span class="tag-sm tg">Has a dog ✓</span>
+            <span class="tag-sm tg">EN + FR ✓</span>
+            <span class="tag-sm tt2">Lifestyle</span>
+            <span class="tag-sm tt2">Toronto, CA</span>
+          </div>
+          <div style="font-size:11px;color:var(--orange);">⚠ 2 survey fields still incomplete</div>
+        </div>
+        <div class="det-sec" style="grid-column:1/-1;">
+          <div class="dst">Past campaigns on #paid</div>
+          <div class="camp-row"><span class="cn">Loblaws — Holiday 2025</span><span class="tag-sm tg" style="font-size:10px;">Hired</span><span class="cd">Nov 2025</span></div>
+          <div class="camp-row"><span class="cn">Rogers — Fall Lifestyle</span><span class="tag-sm tg" style="font-size:10px;">Hired</span><span class="cd">Sep 2025</span></div>
+          <div class="camp-row"><span class="cn">TD Bank — Summer 2025</span><span class="tag-sm tt2" style="font-size:10px;">Opted in, not hired</span><span class="cd">Jul 2025</span></div>
+        </div>
+      </div>
+      <div class="det-footer">
+        <button class="btn btn-s btn-danger" onclick="doRemove('sarah')">✗ Remove from shortlist</button>
+        <button class="btn btn-g btn-lg" onclick="doApprove('sarah')">✓ Approve — queue opt-in</button>
+        <span class="foot-note">Approved creators receive opt-in automatically</span>
+      </div>
+    </div>
+
+    <!-- PRIYA -->
+    <div class="det-panel" id="det-priya">
+      <div class="det-hdr">
+        <div class="det-av" style="background:#2D2040;">PM</div>
+        <div><div class="det-name">Priya Mehta</div><div class="det-hdl">@priyamehta_ · Instagram</div></div>
+        <div class="match-badge" style="background:var(--gdim);border-color:var(--green);"><div class="mb-n">91%</div><div class="mb-l">match</div></div>
+        <div class="det-acts"><span class="tag-sm tg" style="padding:6px 12px;font-size:12px;">✓ Approved</span></div>
+      </div>
+      <div class="det-body">
+        <div class="det-sec" style="grid-column:1/-1;"><div class="dst">Recent posts</div><div class="post-grid"><div class="pc pc3"></div><div class="pc pc1"></div><div class="pc pc5"></div><div class="pc pc2"></div><div class="pc pc4"></div><div class="pc pc6"></div></div></div>
+        <div class="det-sec">
+          <div class="dst">Key metrics</div>
+          <div class="stat-pair"><span class="sk">Followers</span><span class="sv">210,000</span></div>
+          <div class="stat-pair"><span class="sk">ER</span><span class="sv">3.8%</span></div>
+          <div class="stat-pair"><span class="sk">IG post rate</span><span class="sv">$2,100</span></div>
+          <div class="stat-pair"><span class="sk">CA audience</span><span class="sv g">55%</span></div>
+        </div>
+        <div class="det-sec">
+          <div class="dst">Why matched</div>
+          <div class="reasons-list">
+            <div class="rr"><span class="ri">✓</span><div class="rt"><strong>Food + Travel</strong> — adjacent to Lifestyle</div></div>
+            <div class="rr"><span class="ri">✓</span><div class="rt"><strong>Survey 90% complete</strong> — high confidence</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="det-footer"><button class="btn btn-s btn-danger btn-sm" onclick="doRemove('priya')">✗ Remove</button><span class="foot-note">Opt-in will be sent to Priya</span></div>
+    </div>
+
+    <!-- MARCUS -->
+    <div class="det-panel" id="det-marcus">
+      <div class="det-hdr">
+        <div class="det-av" style="background:#1A2D3A;">MW</div>
+        <div><div class="det-name">Marcus Williams</div><div class="det-hdl">@marcuswill · TikTok</div></div>
+        <div class="match-badge" style="background:var(--gdim);border-color:var(--green);"><div class="mb-n">88%</div><div class="mb-l">match</div></div>
+        <div class="det-acts"><span class="tag-sm tg" style="padding:6px 12px;font-size:12px;">✓ Approved</span></div>
+      </div>
+      <div class="det-body">
+        <div class="det-sec" style="grid-column:1/-1;"><div class="dst">Recent posts</div><div class="post-grid"><div class="pc pc4"></div><div class="pc pc6"></div><div class="pc pc2"></div><div class="pc pc1"></div><div class="pc pc5"></div><div class="pc pc3"></div></div></div>
+        <div class="det-sec">
+          <div class="dst">Key metrics</div>
+          <div class="stat-pair"><span class="sk">Followers</span><span class="sv">89,000</span></div>
+          <div class="stat-pair"><span class="sk">ER</span><span class="sv g">6.1%</span></div>
+          <div class="stat-pair"><span class="sk">TT rate</span><span class="sv">$850</span></div>
+          <div class="stat-pair"><span class="sk">US audience</span><span class="sv">72%</span></div>
+        </div>
+        <div class="det-sec">
+          <div class="dst">Why matched</div>
+          <div class="reasons-list">
+            <div class="rr"><span class="ri">✓</span><div class="rt"><strong>High ER 6.1%</strong> — above the 3.5% minimum</div></div>
+            <div class="rr"><span class="ri">~</span><div class="rt"><strong>Survey incomplete</strong> — qualitative match inferred</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="det-footer"><button class="btn btn-s btn-danger btn-sm" onclick="doRemove('marcus')">✗ Remove</button><span class="foot-note">Opt-in will be sent to Marcus</span></div>
+    </div>
+
+    <!-- AMELIA — REMOVED STATE -->
+    <div class="det-panel" id="det-amelia">
+      <div class="det-hdr">
+        <div class="det-av" style="background:#3A1A1A;">AT</div>
+        <div><div class="det-name">Amelia Torres</div><div class="det-hdl">@ameliatorres · IG + YouTube</div></div>
+        <div class="match-badge" style="background:var(--rdim);border-color:var(--red);"><div class="mb-n" style="color:var(--red);">82%</div><div class="mb-l" style="color:var(--red);">removed</div></div>
+        <div class="det-acts"><button class="btn btn-s btn-sm" onclick="doRestore('amelia')">Restore</button></div>
+      </div>
+      <div class="removed-view">
+        <div style="font-size:28px;">🚫</div>
+        <div style="font-size:13px;">Removed — content style didn't match brand vibe</div>
+        <button class="btn btn-s" onclick="doRestore('amelia')">Restore to shortlist</button>
+      </div>
+    </div>
+
+    <!-- JENNA -->
+    <div class="det-panel" id="det-jenna">
+      <div class="det-hdr">
+        <div class="det-av" style="background:#1A2D2A;">JP</div>
+        <div><div class="det-name">Jenna Park</div><div class="det-hdl">@jennapark.ca · TikTok + IG</div></div>
+        <div class="match-badge"><div class="mb-n">79%</div><div class="mb-l">match</div></div>
+        <div class="det-acts">
+          <button class="btn btn-s btn-sm btn-danger" onclick="doRemove('jenna')">✗ Remove</button>
+          <button class="btn btn-g btn-sm" onclick="doApprove('jenna')">✓ Approve</button>
+        </div>
+      </div>
+      <div class="det-body">
+        <div class="det-sec" style="grid-column:1/-1;"><div class="dst">Recent posts</div><div class="post-grid"><div class="pc pc2"></div><div class="pc pc5"></div><div class="pc pc1"></div><div class="pc pc6"></div><div class="pc pc3"></div><div class="pc pc4"></div></div></div>
+        <div class="det-sec">
+          <div class="dst">Key metrics</div>
+          <div class="stat-pair"><span class="sk">Followers</span><span class="sv">54,000</span></div>
+          <div class="stat-pair"><span class="sk">ER</span><span class="sv g">7.2%</span></div>
+          <div class="stat-pair"><span class="sk">TT rate</span><span class="sv">$550</span></div>
+          <div class="stat-pair"><span class="sk">CA audience</span><span class="sv g">91%</span></div>
+        </div>
+        <div class="det-sec">
+          <div class="dst">Why matched</div>
+          <div class="reasons-list">
+            <div class="rr"><span class="ri">✓</span><div class="rt"><strong>Has a cat + French</strong> — confirmed from survey</div></div>
+            <div class="rr"><span class="ri">✓</span><div class="rt"><strong>91% CA audience</strong> — strong market alignment</div></div>
+          </div>
+        </div>
+        <div class="det-sec" style="grid-column:1/-1;">
+          <div class="dst">Past campaigns</div>
+          <div class="camp-row"><span class="cn">Bell — Feb 2026</span><span class="tag-sm tg" style="font-size:10px;">Hired</span><span class="cd">Feb 2026</span></div>
+        </div>
+      </div>
+      <div class="det-footer">
+        <button class="btn btn-s btn-danger" onclick="doRemove('jenna')">✗ Remove</button>
+        <button class="btn btn-g btn-lg" onclick="doApprove('jenna')">✓ Approve — queue opt-in</button>
+        <span class="foot-note">Approved creators receive opt-in automatically</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toastEl"></div>
+<script>
+function sel(key,el){
+  document.querySelectorAll('.sl-item').forEach(i=>i.classList.remove('active'));
+  if(el)el.classList.add('active');
+  document.querySelectorAll('.det-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('det-'+key).classList.add('active');
+}
+function doApprove(key){
+  toast('Creator approved — opt-in queued ✓');
+  const d=document.getElementById('dot-'+key);
+  if(d)d.className='sl-status sok';
+  const h=document.querySelector('#det-'+key+' .det-acts');
+  if(h)h.innerHTML='<span class="tag-sm tg" style="padding:6px 12px;font-size:12px;">✓ Approved</span>';
+}
+function doRemove(key){
+  toast('Creator removed from shortlist');
+  const d=document.getElementById('dot-'+key);
+  if(d)d.className='sl-status srm';
+}
+function doRestore(key){
+  toast('Creator restored ✓');
+  const d=document.getElementById('dot-'+key);
+  if(d)d.className='sl-status sp';
+}
+let tt;function toast(m){const t=document.getElementById('toastEl');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2400);}
+</script>
+</body>
+</html>
