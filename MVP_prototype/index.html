@@ -1,0 +1,657 @@
+import { useState } from "react";
+import { Check, ChevronRight, ChevronLeft, Search, Plus, Trash2, AlertCircle, CheckCircle2, Clock, X, Sparkles } from "lucide-react";
+
+// ─── TOKENS — v2 dark, exact match ───────────────────────────────────────────
+const T = {
+  bg: "#111113",
+  nav: "#111113",
+  surface: "#1C1C20",
+  surfaceHigh: "#242428",
+  border: "#2A2A32",
+  borderHi: "#38383F",
+  accent: "#7B6EF6",
+  accentHover: "#9080FF",
+  accentDim: "#1A1730",
+  text: "#FFFFFF",
+  textSub: "#9090A8",
+  textMuted: "#52525F",
+  success: "#22C55E",
+  successDim: "#0C1F14",
+  warning: "#F59E0B",
+  warningDim: "#1F1500",
+  error: "#EF4444",
+  errorDim: "#1F0808",
+  tagBg: "#22222A",
+  r: "10px", rSm: "7px", rLg: "14px", rPill: "999px",
+};
+
+// ─── SCREENS ─────────────────────────────────────────────────────────────────
+const S = {
+  DISCOVER: "discover", MY_JOBS: "myjobs",
+  HUB: "hub",
+  CAT: "cat",           // Content — categories
+  ETH: "eth",           // About you — ethnicity
+  IND: "ind",           // About you — industry + creator status
+  LANG: "lang",         // About you — language
+  PETS: "pets",         // Lifestyle — pets
+  KIDS: "kids",         // Lifestyle — children
+  INTERESTS: "interests", // Brand interests (design recommendation)
+  DONE: "done",
+};
+
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+const CATS = ["Art & Photography","Automotive","Beauty & Makeup","Business","Comedy","Diversity & Inclusion","Education","Entertainment","Fashion","Finance","Food & Beverage","Gaming","Health & Wellness","Home & Gardening","Lifestyle","Outdoor & Nature","Parenting & Family","Pets","Sports & Fitness","Technology","Travel","Videography"];
+const ETHS = ["East Asian","South Asian","Southeast Asian","Indigenous","Black or African Descent","Hispanic or Latino","Native Hawaiian / Pacific Islander","Middle Eastern","White or Caucasian","Prefer not to say","Other"];
+const INDS = ["Agriculture, Environment & Forestry","Arts","Computer & Technology","Construction","Education","Energy & Utilities","Entertainment","Finance","Government Administration","Health Care","Hospitality & Tourism","Legal","Media & Communications","Non-profit","Real Estate","Retail","Science & Pharmaceuticals","Sports","Transportation & Logistics","Other"];
+const CSTATUS = ["Full-time creator","Part-time creator","Student","Employee (non-creator job)","Small business owner / entrepreneur","Other"];
+const LANGS = ["English","French","Spanish","Arabic","Cantonese","Hindi","Japanese","Korean","Mandarin","Portuguese","Other"];
+const PTYPES = ["Dog","Cat","Other"];
+const BRAND_INTERESTS = ["Beauty & Makeup","Pet care","Food & Beverage","Finance","Health & Wellness","Fashion","Technology","Parenting","Automotive","Travel","Home & Lifestyle","Sports & Fitness"];
+
+const JOBS = [
+  { id:1, title:"Imodium Always On 2026",    brand:"#paid", platform:"Instagram",     platColor:"#E1306C", days:null, applied:true,  bg:"#0d2035", emoji:"💊" },
+  { id:2, title:"Clutch Certified (ON Region)", brand:"#paid", platform:"Instagram",  platColor:"#E1306C", days:5,    applied:false, bg:"#10101A", emoji:"🚗" },
+  { id:3, title:"Advocare Drink Spark | Q2", brand:"#paid", platform:"TikTok",        platColor:"#69C9D0", days:3,    applied:false, bg:"#1a0808", emoji:"⚡" },
+  { id:4, title:"TTCX | Replit | Q2 CLP",   brand:"#paid", platform:"TikTok",        platColor:"#69C9D0", days:4,    applied:false, bg:"#0d1117", emoji:"💻" },
+  { id:5, title:"Shell Loyalty Q2 2026",     brand:"#paid", platform:"TikTok",        platColor:"#69C9D0", days:5,    applied:false, bg:"#1a0e00", emoji:"🚚" },
+  { id:6, title:"Sinless Spirits — Q2",      brand:"#paid", platform:"Multi-platform",platColor:"#8888AA", days:3,    applied:false, bg:"#180808", emoji:"🍸" },
+];
+
+export default function MVPPrototype() {
+  const [screen, setScreen]     = useState(S.DISCOVER);
+  const [activeNav, setActiveNav] = useState("Discover");
+  const [activeTab, setActiveTab] = useState("All jobs");
+  const [bannerOff, setBannerOff] = useState(false);
+
+  // Section completion
+  const [completed, setCompleted] = useState({
+    content: false, aboutYou: false, lifestyle: false, interests: false,
+  });
+
+  // Answers
+  const [cats, setCats]       = useState([]);
+  const [catQ, setCatQ]       = useState("");
+  const [eths, setEths]       = useState([]);
+  const [ind, setInd]         = useState("");
+  const [cst, setCst]         = useState("");
+  const [langs, setLangs]     = useState([]);
+  const [hasPets, setHasPets] = useState(null);
+  const [pets, setPets]       = useState([{ type:"", breed:"", age:"" }]);
+  const [hasKids, setHasKids] = useState(null);
+  const [kids, setKids]       = useState([{ gender:"", dob:"" }]);
+  const [interests, setInterests] = useState([]);
+
+  // Required sections (3 confirmed) + interests (design rec)
+  const requiredDone = [completed.content, completed.aboutYou, completed.lifestyle].filter(Boolean).length;
+  const allDone = requiredDone === 3;
+  const pct = Math.round((requiredDone / 3) * 100);
+
+  const mark   = (k) => setCompleted(p => ({ ...p, [k]: true }));
+  const tog    = (arr, set, v) => arr.includes(v) ? set(arr.filter(x => x !== v)) : set([...arr, v]);
+  const goHub      = () => setScreen(S.HUB);
+  const goDiscover = () => { setScreen(S.DISCOVER); setActiveNav("Discover"); };
+  const goMyJobs   = () => { setScreen(S.MY_JOBS);  setActiveNav("My jobs");  };
+
+  // ── ATOMS ──────────────────────────────────────────────────────────────────
+  const Chip = ({ label, sel, onClick }) => (
+    <div onClick={onClick} style={{ display:"flex", alignItems:"center", gap:5, padding:"8px 14px", borderRadius:T.r, fontSize:13.5, fontWeight:sel?600:400, background:sel?T.accentDim:T.tagBg, border:`1px solid ${sel?T.accent:T.border}`, color:sel?T.accent:T.textSub, cursor:"pointer", userSelect:"none", transition:"all .15s" }}>
+      {sel && <Check size={11}/>}{label}
+    </div>
+  );
+  const SmChip = ({ label, sel, onClick }) => (
+    <div onClick={onClick} style={{ display:"flex", alignItems:"center", gap:4, padding:"6px 11px", borderRadius:T.rSm, fontSize:12.5, fontWeight:sel?600:400, background:sel?T.accentDim:T.tagBg, border:`1px solid ${sel?T.accent:T.border}`, color:sel?T.accent:T.textSub, cursor:"pointer", userSelect:"none", flexShrink:0 }}>
+      {sel&&<Check size={10}/>}{label}
+    </div>
+  );
+  const Radio = ({ label, emoji, sel, onClick }) => (
+    <div onClick={onClick} style={{ display:"flex", alignItems:"center", gap:12, padding:"13px 16px", borderRadius:T.r, background:sel?T.accentDim:T.surface, border:`1px solid ${sel?T.accent:T.border}`, cursor:"pointer", userSelect:"none", marginBottom:8, transition:"all .15s" }}>
+      <div style={{ width:18, height:18, borderRadius:"50%", border:`2px solid ${sel?T.accent:T.border}`, background:sel?T.accent:"transparent", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+        {sel&&<div style={{ width:7, height:7, borderRadius:"50%", background:"#fff" }}/>}
+      </div>
+      {emoji&&<span style={{ fontSize:18 }}>{emoji}</span>}
+      <span style={{ fontSize:14, fontWeight:sel?600:400, color:sel?T.text:T.textSub }}>{label}</span>
+    </div>
+  );
+  const QHead = ({ back, bl, step, title, instructions, note }) => (
+    <>
+      <div onClick={back} style={{ display:"flex", alignItems:"center", gap:5, color:T.textSub, fontSize:13, cursor:"pointer", marginBottom:22, width:"fit-content" }}>
+        <ChevronLeft size={15}/>{bl}
+      </div>
+      <div style={{ fontSize:11, fontWeight:700, color:T.accent, textTransform:"uppercase", letterSpacing:"0.8px", marginBottom:8 }}>{step}</div>
+      <div style={{ fontSize:21, fontWeight:700, color:T.text, marginBottom:8, letterSpacing:"-0.4px" }}>{title}</div>
+      {instructions && <div style={{ fontSize:14, color:T.textSub, marginBottom:note?6:22, lineHeight:1.55 }}>{instructions}</div>}
+      {note && <div style={{ fontSize:12.5, color:T.textMuted, marginBottom:22, lineHeight:1.5 }}>{note}</div>}
+    </>
+  );
+  const Foot = ({ onExit, onGo, dis, label="Save and continue", note }) => (
+    <div style={{ paddingTop:24, borderTop:`1px solid ${T.border}`, marginTop:8 }}>
+      {note && <div style={{ fontSize:12.5, color:T.accent, textAlign:"center", marginBottom:12 }}>{note}</div>}
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+        <button onClick={onExit} style={{ background:"transparent", color:T.textSub, border:"none", fontSize:14, cursor:"pointer", padding:"10px 0" }}>Save and exit</button>
+        <button onClick={dis?undefined:onGo} style={{ background:dis?T.tagBg:T.accent, color:dis?T.textMuted:"#fff", border:"none", borderRadius:T.r, padding:"11px 22px", fontSize:14, fontWeight:600, cursor:dis?"not-allowed":"pointer", display:"flex", alignItems:"center", gap:6 }}>
+          {label}{label==="Save"?<Check size={15}/>:<ChevronRight size={15}/>}
+        </button>
+      </div>
+    </div>
+  );
+  const EntryCard = ({ title, remove, children }) => (
+    <div style={{ background:T.surface, border:`1px solid ${T.border}`, borderRadius:T.rLg, padding:"16px", marginBottom:10 }}>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:12 }}>
+        <span style={{ fontSize:13, fontWeight:600, color:T.textSub }}>{title}</span>
+        {remove && <Trash2 size={14} color={T.error} style={{ cursor:"pointer" }} onClick={remove}/>}
+      </div>
+      {children}
+    </div>
+  );
+  const FLabel = ({ children }) => <div style={{ fontSize:12, fontWeight:600, color:T.textSub, marginBottom:6 }}>{children}</div>;
+  const ProgBar = ({ pct }) => (
+    <div style={{ height:4, background:T.border, borderRadius:10, overflow:"hidden" }}>
+      <div style={{ width:`${pct}%`, height:"100%", background:`linear-gradient(90deg,${T.accent},${T.accentHover})`, borderRadius:10, transition:"width .4s" }}/>
+    </div>
+  );
+  const DesignRecBadge = () => (
+    <div style={{ display:"inline-flex", alignItems:"center", gap:5, background:T.accentDim, border:`1px solid ${T.accent}50`, borderRadius:T.rPill, padding:"2px 9px", fontSize:11, fontWeight:600, color:T.accent }}>
+      <Sparkles size={9}/> Design recommendation
+    </div>
+  );
+
+  // ── NAV ────────────────────────────────────────────────────────────────────
+  const Nav = () => (
+    <div style={{ background:T.nav, borderBottom:`1px solid ${T.border}`, display:"flex", alignItems:"center", justifyContent:"space-between", padding:"0 32px", height:56, flexShrink:0, position:"sticky", top:0, zIndex:100 }}>
+      <div style={{ display:"flex", alignItems:"center", gap:32 }}>
+        <div style={{ fontWeight:800, fontSize:20, color:T.text, letterSpacing:"-0.5px" }}>#paid</div>
+        <nav style={{ display:"flex", gap:2 }}>
+          {[["Discover", goDiscover], ["My jobs", goMyJobs], ["Surveys", ()=>{}]].map(([label, fn]) => {
+            const active = activeNav === label;
+            return (
+              <div key={label} onClick={() => { setActiveNav(label); fn(); }} style={{ padding:"6px 14px", borderRadius:T.rPill, fontSize:14, fontWeight:active?600:400, color:active?T.text:T.textSub, background:active?"rgba(255,255,255,0.07)":"transparent", cursor:"pointer", userSelect:"none", transition:"all .15s" }}>
+                {label}
+                {label==="My jobs" && !allDone && (
+                  <span style={{ marginLeft:6, display:"inline-block", width:6, height:6, borderRadius:"50%", background:T.warning, verticalAlign:"middle" }}/>
+                )}
+              </div>
+            );
+          })}
+        </nav>
+      </div>
+      <div onClick={goHub} style={{ background:T.surface, border:`1px solid ${T.border}`, borderRadius:T.rPill, padding:"5px 14px 5px 5px", display:"flex", alignItems:"center", gap:8, cursor:"pointer" }}>
+        <div style={{ width:26, height:26, borderRadius:"50%", background:T.accent, display:"flex", alignItems:"center", justifyContent:"center", color:"#fff", fontSize:11, fontWeight:700 }}>IK</div>
+        <span style={{ fontSize:13.5, fontWeight:500, color:T.text }}>Iryna Test</span>
+        {!allDone && <div style={{ width:7, height:7, borderRadius:"50%", background:T.warning }}/>}
+      </div>
+    </div>
+  );
+
+  // ── DISCOVER ───────────────────────────────────────────────────────────────
+  const Discover = () => (
+    <div style={{ flex:1, overflowY:"auto", padding:"32px 32px" }}>
+      {!allDone && !bannerOff && (
+        <div style={{ background:`linear-gradient(135deg,#1a1635 0%,${T.surface} 100%)`, border:`1px solid ${T.accent}40`, borderRadius:T.rLg, padding:"18px 22px", marginBottom:28, display:"flex", alignItems:"center", justifyContent:"space-between", gap:16 }}>
+          <div style={{ flex:1 }}>
+            <div style={{ fontSize:14, fontWeight:700, marginBottom:4 }}>
+              {requiredDone===0 ? "Complete your profile to get matched with more campaigns" : `${3-requiredDone} section${3-requiredDone>1?"s":""} left — finish your profile`}
+            </div>
+            <div style={{ fontSize:13, color:T.textSub, marginBottom:12 }}>
+              {requiredDone===0 ? "Brands are actively looking for creators like you. A few questions helps us match you to the right opportunities." : `You've completed ${requiredDone} of 3 sections. Takes less than 2 minutes.`}
+            </div>
+            <ProgBar pct={pct}/>
+            <div style={{ fontSize:11.5, color:T.textMuted, marginTop:6 }}>{requiredDone} of 3 sections complete</div>
+          </div>
+          <div style={{ display:"flex", gap:10, alignItems:"center", flexShrink:0 }}>
+            <button onClick={goHub} style={{ background:T.accent, color:"#fff", border:"none", borderRadius:T.r, padding:"10px 18px", fontSize:13.5, fontWeight:600, cursor:"pointer", display:"flex", alignItems:"center", gap:5 }}>
+              {requiredDone===0 ? "Complete profile" : "Continue"}<ChevronRight size={14}/>
+            </button>
+            <X size={16} color={T.textMuted} style={{ cursor:"pointer", padding:4, flexShrink:0 }} onClick={()=>setBannerOff(true)}/>
+          </div>
+        </div>
+      )}
+
+      <div style={{ fontSize:26, fontWeight:700, letterSpacing:"-0.5px", marginBottom:20 }}>Browse jobs</div>
+
+      <div style={{ display:"flex", borderBottom:`1px solid ${T.border}`, marginBottom:24 }}>
+        {["All jobs","New jobs","Ending soon"].map(t => (
+          <div key={t} onClick={()=>setActiveTab(t)} style={{ padding:"0 0 14px", marginRight:28, fontSize:14, fontWeight:activeTab===t?600:400, color:activeTab===t?T.text:T.textSub, cursor:"pointer", borderBottom:`2px solid ${activeTab===t?T.accent:"transparent"}`, marginBottom:-1, userSelect:"none" }}>
+            {t}
+          </div>
+        ))}
+      </div>
+
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:14 }}>
+        {JOBS.map(j => (
+          <div key={j.id} style={{ background:T.surface, border:`1px solid ${T.border}`, borderRadius:T.rLg, overflow:"hidden", cursor:"pointer" }}>
+            <div style={{ height:128, background:j.bg, display:"flex", alignItems:"center", justifyContent:"center", fontSize:48, position:"relative" }}>
+              {j.emoji}
+              <div style={{ position:"absolute", bottom:10, left:10, background:"rgba(0,0,0,.7)", backdropFilter:"blur(4px)", borderRadius:6, padding:"3px 9px", display:"flex", alignItems:"center", gap:5, fontSize:12, color:"#fff" }}>
+                <div style={{ width:12, height:12, borderRadius:3, background:j.platColor }}/>{j.platform}
+              </div>
+              {j.applied && (
+                <div style={{ position:"absolute", top:10, right:10, background:T.success, borderRadius:T.rPill, padding:"3px 10px", fontSize:12, fontWeight:600, color:"#fff", display:"flex", alignItems:"center", gap:4 }}>
+                  <div style={{ width:6, height:6, borderRadius:"50%", background:"#fff" }}/> Applied
+                </div>
+              )}
+              {/* Match scores are NOT shown in MVP — matching algorithm doesn't exist yet.
+                  Creators completing the profile makes them discoverable by ops.
+                  Match scores surface in the north star / future state only. */}
+            </div>
+            <div style={{ padding:"13px 14px 15px" }}>
+              <div style={{ display:"flex", gap:10 }}>
+                <div style={{ width:30, height:30, borderRadius:"50%", background:"#000", border:`1px solid ${T.border}`, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, fontWeight:800, fontSize:13, color:"#fff" }}>#</div>
+                <div style={{ flex:1, minWidth:0 }}>
+                  <div style={{ fontSize:13.5, fontWeight:600, color:T.text, marginBottom:2, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>{j.title}</div>
+                  <div style={{ fontSize:12, color:T.textSub, marginBottom:8 }}>By {j.brand}</div>
+                  <div style={{ display:"flex", alignItems:"center", gap:5, fontSize:12, color:T.textSub }}>
+                    <Clock size={12}/>{j.applied ? "Applied April 10, 2026" : j.days ? `${j.days} days to apply` : "Open"}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // ── MY JOBS — empty state with "Up next" ───────────────────────────────────
+  const MyJobs = () => (
+    <div style={{ flex:1, overflowY:"auto", padding:"48px 32px", display:"flex", flexDirection:"column", alignItems:"center" }}>
+      <div style={{ width:"100%", maxWidth:560, textAlign:"center" }}>
+        {!allDone ? (
+          <>
+            <div style={{ fontSize:28, fontWeight:700, marginBottom:8, letterSpacing:"-0.5px" }}>Nothing to see here... yet.</div>
+            <div style={{ fontSize:14, color:T.textSub, lineHeight:1.65, marginBottom:36 }}>
+              We're reviewing your profile and actively looking for brands we can partner you with.
+              In the meantime, complete your profile so we can find the right matches.
+            </div>
+            <div style={{ fontSize:12, fontWeight:700, color:T.textSub, textTransform:"uppercase", letterSpacing:"0.6px", textAlign:"left", marginBottom:12 }}>Up next</div>
+            <div style={{ display:"flex", flexDirection:"column", gap:10, marginBottom:32, textAlign:"left" }}>
+              {[
+                { icon:"✨", title:"Complete your profile", desc:"Tell us about yourself so brands can discover you. Takes about 2 minutes.", cta:"Complete profile", isDone:allDone, action:goHub },
+                { icon:"💰", title:"Set your rates and pricing", desc:"We analysed our creator network to suggest rates based on your follower size and engagement.", cta:"Set your rates", isDone:false, action:()=>{} },
+                { icon:"📸", title:"Connect and start collaborating", desc:"You'll need to connect your Instagram account for Instagram opportunities.", cta:"Connect Instagram", isDone:false, action:()=>{} },
+              ].map((card, i) => (
+                <div key={i} style={{ background:T.surface, border:`1px solid ${card.isDone?T.success+"50":T.border}`, borderRadius:T.rLg, padding:"18px 20px", display:"flex", gap:14, alignItems:"flex-start" }}>
+                  <span style={{ fontSize:22, flexShrink:0, marginTop:2 }}>{card.icon}</span>
+                  <div style={{ flex:1 }}>
+                    <div style={{ fontSize:14, fontWeight:600, marginBottom:4, display:"flex", alignItems:"center", gap:8 }}>
+                      {card.title}
+                      {card.isDone && <span style={{ fontSize:11, fontWeight:700, background:T.successDim, color:T.success, padding:"2px 8px", borderRadius:T.rPill }}>Done</span>}
+                    </div>
+                    <div style={{ fontSize:13, color:T.textSub, lineHeight:1.55, marginBottom:card.isDone?0:12 }}>{card.desc}</div>
+                    {!card.isDone && <div onClick={card.action} style={{ fontSize:13, fontWeight:600, color:T.accent, cursor:"pointer", textDecoration:"underline", textUnderlineOffset:3 }}>{card.cta}</div>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            <div style={{ fontSize:28, fontWeight:700, marginBottom:8, letterSpacing:"-0.5px" }}>Your profile is complete 🎉</div>
+            <div style={{ fontSize:14, color:T.textSub, lineHeight:1.65, marginBottom:32 }}>
+              We're now actively matching you with campaigns. Check the{" "}
+              <span onClick={goDiscover} style={{ color:T.accent, cursor:"pointer", textDecoration:"underline" }}>Job board</span>{" "}
+              for personalized matches.
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+
+  // ── PROFILE HUB ───────────────────────────────────────────────────────────
+  // Three confirmed sections + brand interests clearly labelled as design rec
+  const Hub = () => (
+    <div style={{ flex:1, overflowY:"auto", padding:"32px 32px", maxWidth:660 }}>
+      <div onClick={goDiscover} style={{ display:"flex", alignItems:"center", gap:5, color:T.textSub, fontSize:13, cursor:"pointer", marginBottom:22 }}>
+        <ChevronLeft size={15}/> Discover
+      </div>
+      <div style={{ fontSize:24, fontWeight:700, marginBottom:4, letterSpacing:"-0.5px" }}>Your profile</div>
+      <div style={{ fontSize:14, color:T.textSub, marginBottom:28, lineHeight:1.55 }}>
+        This information helps us match you with brands and campaigns that are the right fit. Your answers are never shared publicly.
+      </div>
+
+      {/* Progress */}
+      <div style={{ background:T.surface, border:`1px solid ${T.border}`, borderRadius:T.rLg, padding:"16px 20px", marginBottom:20 }}>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:10 }}>
+          <div style={{ fontSize:11, fontWeight:700, color:T.textSub, textTransform:"uppercase", letterSpacing:"0.5px" }}>Profile completion</div>
+          <div style={{ fontSize:14, fontWeight:700, color:allDone?T.success:T.accent }}>{pct}%</div>
+        </div>
+        <ProgBar pct={pct}/>
+        <div style={{ fontSize:12, color:T.textMuted, marginTop:8 }}>{requiredDone} of 3 sections complete</div>
+      </div>
+
+      {/* Confirmed sections */}
+      {[
+        { id:"content",  emoji:"🎨", title:"Content",    desc:"What type of content do you create?",      sum:"Lifestyle · Comedy · Fashion",   target:S.CAT  },
+        { id:"aboutYou", emoji:"👤", title:"About you",  desc:"Your background, language and profession.", sum:"English · French · Health Care",  target:S.ETH  },
+        { id:"lifestyle",emoji:"🏠", title:"Lifestyle",   desc:"Your home life and what makes you unique.", sum:"1 dog · 2 children",             target:S.PETS },
+      ].map(sec => (
+        <div key={sec.id} onClick={()=>setScreen(sec.target)}
+          style={{ background:T.surface, border:`1px solid ${completed[sec.id]?T.success+"50":T.border}`, borderRadius:T.rLg, padding:"16px 18px", marginBottom:10, display:"flex", alignItems:"center", justifyContent:"space-between", cursor:"pointer", transition:"background .15s" }}
+          onMouseEnter={e=>e.currentTarget.style.background=T.surfaceHigh}
+          onMouseLeave={e=>e.currentTarget.style.background=T.surface}>
+          <div style={{ display:"flex", alignItems:"center", gap:14 }}>
+            <div style={{ width:38, height:38, borderRadius:T.r, background:completed[sec.id]?T.successDim:T.tagBg, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, color:completed[sec.id]?T.success:"inherit", fontSize:completed[sec.id]?0:20 }}>
+              {completed[sec.id] ? <Check size={18}/> : sec.emoji}
+            </div>
+            <div>
+              <div style={{ fontSize:14, fontWeight:600, color:T.text, marginBottom:2 }}>{sec.title}</div>
+              <div style={{ fontSize:13, color:T.textSub }}>{completed[sec.id] ? sec.sum : sec.desc}</div>
+            </div>
+          </div>
+          <div style={{ display:"flex", alignItems:"center", gap:10 }}>
+            <div style={{ fontSize:11.5, fontWeight:600, padding:"3px 10px", borderRadius:T.rPill, background:completed[sec.id]?T.successDim:T.warningDim, color:completed[sec.id]?T.success:T.warning }}>
+              {completed[sec.id] ? "Complete" : "Incomplete"}
+            </div>
+            <ChevronRight size={16} color={T.textMuted}/>
+          </div>
+        </div>
+      ))}
+
+      {/* Brand interests — design recommendation, clearly flagged */}
+      <div style={{ marginTop:24, marginBottom:10, display:"flex", alignItems:"center", gap:10 }}>
+        <div style={{ flex:1, height:1, background:T.border }}/>
+        <DesignRecBadge/>
+        <div style={{ flex:1, height:1, background:T.border }}/>
+      </div>
+      <div onClick={()=>setScreen(S.INTERESTS)}
+        style={{ background:T.surface, border:`1px solid ${completed.interests?T.success+"50":`${T.accent}40`}`, borderRadius:T.rLg, padding:"16px 18px", marginBottom:8, display:"flex", alignItems:"center", justifyContent:"space-between", cursor:"pointer", transition:"background .15s" }}
+        onMouseEnter={e=>e.currentTarget.style.background=T.surfaceHigh}
+        onMouseLeave={e=>e.currentTarget.style.background=T.surface}>
+        <div style={{ display:"flex", alignItems:"center", gap:14 }}>
+          <div style={{ width:38, height:38, borderRadius:T.r, background:completed.interests?T.successDim:T.accentDim, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, color:completed.interests?T.success:T.accent, fontSize:completed.interests?0:20 }}>
+            {completed.interests ? <Check size={18}/> : <Sparkles size={18}/>}
+          </div>
+          <div>
+            <div style={{ fontSize:14, fontWeight:600, color:T.text, marginBottom:2 }}>Brand interests</div>
+            <div style={{ fontSize:13, color:T.textSub }}>
+              {completed.interests ? interests.slice(0,3).join(" · ") : "Campaign categories you want to work in — personalises your feed"}
+            </div>
+          </div>
+        </div>
+        <div style={{ display:"flex", alignItems:"center", gap:10 }}>
+          <div style={{ fontSize:11.5, fontWeight:600, padding:"3px 10px", borderRadius:T.rPill, background:completed.interests?T.successDim:T.accentDim, color:completed.interests?T.success:T.accent }}>
+            {completed.interests ? "Complete" : "Optional"}
+          </div>
+          <ChevronRight size={16} color={T.textMuted}/>
+        </div>
+      </div>
+      <div style={{ fontSize:12, color:T.textMuted, padding:"0 4px 4px", lineHeight:1.5 }}>
+        Brand interests generates an additional matching signal and gives creators a reason to complete their profile — we surface matched campaigns right after. Proposing this for MVP scope — needs team sign-off.
+      </div>
+    </div>
+  );
+
+  // ── CATEGORIES ─────────────────────────────────────────────────────────────
+  const CatScreen = () => {
+    const filtered = CATS.filter(c => c.toLowerCase().includes(catQ.toLowerCase()));
+    const atLimit  = cats.length >= 4;
+    return (
+      <div style={{ flex:1, overflowY:"auto", padding:"32px 32px", maxWidth:620 }}>
+        <QHead back={goHub} bl="Profile" step="Content · 1 of 1"
+          title="What types of content do you create?"
+          instructions="Select categories that best describe your content — not your personal interests. Choose up to 4 main categories."/>
+        {cats.length > 0 && (
+          <div style={{ display:"flex", flexWrap:"wrap", gap:6, marginBottom:14 }}>
+            {cats.map(c => <SmChip key={c} label={c} sel onClick={()=>tog(cats,setCats,c)}/>)}
+          </div>
+        )}
+        <div style={{ background:T.tagBg, border:`1px solid ${T.border}`, borderRadius:T.r, padding:"9px 14px", display:"flex", gap:8, alignItems:"center", marginBottom:12 }}>
+          <Search size={14} color={T.textMuted}/>
+          <input style={{ background:"transparent", border:"none", outline:"none", color:T.text, fontSize:14, flex:1 }} placeholder="Search categories..." value={catQ} onChange={e=>setCatQ(e.target.value)}/>
+        </div>
+        {atLimit && (
+          <div style={{ background:T.warningDim, border:`1px solid ${T.warning}40`, borderRadius:T.r, padding:"10px 14px", fontSize:13, color:T.warning, marginBottom:12, display:"flex", gap:7, alignItems:"center" }}>
+            <AlertCircle size={13} style={{ flexShrink:0 }}/> You can select up to 4 main categories. Remove one to add another.
+          </div>
+        )}
+        <div style={{ marginBottom:20 }}>
+          {filtered.map(c => {
+            const sel = cats.includes(c), dis = atLimit && !sel;
+            return (
+              <div key={c} onClick={()=>!dis&&tog(cats,setCats,c)}
+                style={{ background:sel?T.accentDim:T.surface, border:`1px solid ${sel?T.accent+"60":T.border}`, borderRadius:T.r, padding:"11px 14px", marginBottom:7, cursor:dis?"not-allowed":"pointer", display:"flex", gap:10, alignItems:"center", opacity:dis?0.35:1, transition:"all .15s" }}>
+                <div style={{ width:16, height:16, borderRadius:4, border:`2px solid ${sel?T.accent:T.border}`, background:sel?T.accent:"transparent", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+                  {sel && <Check size={9} color="#fff" strokeWidth={3}/>}
+                </div>
+                <span style={{ fontSize:14, color:sel?T.text:T.textSub }}>{c}</span>
+              </div>
+            );
+          })}
+        </div>
+        <Foot onExit={goHub} onGo={()=>{ mark("content"); setScreen(S.ETH); }} dis={cats.length===0}/>
+      </div>
+    );
+  };
+
+  // ── ETHNICITY ──────────────────────────────────────────────────────────────
+  const EthScreen = () => (
+    <div style={{ flex:1, overflowY:"auto", padding:"32px 32px", maxWidth:620 }}>
+      <QHead back={goHub} bl="Profile" step="About you · 1 of 3"
+        title="How do you identify ethnically?"
+        instructions="This helps us match you with culturally relevant campaigns like heritage month activations. Select all that apply."
+        note="🔒 Only visible to #paid's internal team. Never shared publicly or with brands without your consent."/>
+      <div style={{ display:"flex", flexWrap:"wrap", gap:8, marginBottom:28 }}>
+        {ETHS.map(e => {
+          const sel = eths.includes(e);
+          return <Chip key={e} label={e} sel={sel} onClick={()=>{
+            if (e==="Prefer not to say") setEths(["Prefer not to say"]);
+            else { const n=eths.filter(x=>x!=="Prefer not to say"); sel?setEths(n.filter(x=>x!==e)):setEths([...n,e]); }
+          }}/>;
+        })}
+      </div>
+      <Foot onExit={goHub} onGo={()=>setScreen(S.IND)} dis={eths.length===0}/>
+    </div>
+  );
+
+  // ── INDUSTRY + CREATOR STATUS ──────────────────────────────────────────────
+  const IndScreen = () => (
+    <div style={{ flex:1, overflowY:"auto", padding:"32px 32px", maxWidth:620 }}>
+      <QHead back={()=>setScreen(S.ETH)} bl="About you" step="About you · 2 of 3"
+        title="What industry do you work in?"
+        instructions="Select the industry that best describes your day job or professional background."
+        note="For example: a nursing campaign looks for creators in Health Care. A finance app targets Finance or Technology."/>
+      <FLabel>Professional industry</FLabel>
+      <select value={ind} onChange={e=>setInd(e.target.value)}
+        style={{ width:"100%", background:T.tagBg, border:`1px solid ${T.border}`, borderRadius:T.rSm, padding:"10px 13px", color:ind?T.text:T.textSub, fontSize:14, outline:"none", marginBottom:20, appearance:"none", boxSizing:"border-box" }}>
+        <option value="">Select an industry...</option>
+        {INDS.map(i=><option key={i} value={i}>{i}</option>)}
+      </select>
+      <FLabel>Creator status</FLabel>
+      {CSTATUS.map(cs => <Radio key={cs} label={cs} sel={cst===cs} onClick={()=>setCst(cs)}/>)}
+      <div style={{ marginBottom:12 }}/>
+      <Foot onExit={goHub} onGo={()=>setScreen(S.LANG)} dis={!ind}/>
+    </div>
+  );
+
+  // ── LANGUAGES ──────────────────────────────────────────────────────────────
+  const LangScreen = () => (
+    <div style={{ flex:1, overflowY:"auto", padding:"32px 32px", maxWidth:620 }}>
+      <QHead back={()=>setScreen(S.IND)} bl="About you" step="About you · 3 of 3"
+        title="What languages do you create content in?"
+        instructions="Select languages you're comfortable posting content in — not just languages you speak."
+        note="💡 Some campaigns require content in specific languages like French or Spanish."/>
+      <div style={{ display:"flex", flexWrap:"wrap", gap:8, marginBottom:24 }}>
+        {LANGS.map(l => <Chip key={l} label={l} sel={langs.includes(l)} onClick={()=>tog(langs,setLangs,l)}/>)}
+      </div>
+      <Foot onExit={goHub} onGo={()=>{ mark("aboutYou"); setScreen(S.PETS); }} dis={langs.length===0} note="✓ About you complete — 1 section left"/>
+    </div>
+  );
+
+  // ── PETS ───────────────────────────────────────────────────────────────────
+  const PetsScreen = () => (
+    <div style={{ flex:1, overflowY:"auto", padding:"32px 32px", maxWidth:620 }}>
+      <QHead back={goHub} bl="Profile" step="Lifestyle · 1 of 2" title="Do you have any pets?"/>
+      <Radio label="Yes, I have pets" emoji="🐾" sel={hasPets===true}  onClick={()=>setHasPets(true)}/>
+      <Radio label="No, I don't have pets"       sel={hasPets===false} onClick={()=>setHasPets(false)}/>
+      {hasPets===true && (
+        <div style={{ marginTop:14 }}>
+          {pets.map((p,i) => (
+            <EntryCard key={i} title={`Pet ${i+1}`} remove={pets.length>1?()=>setPets(pets.filter((_,j)=>j!==i)):null}>
+              <FLabel>Pet type</FLabel>
+              <div style={{ display:"flex", gap:8, marginBottom:14 }}>
+                {PTYPES.map(t => <SmChip key={t} label={t} sel={p.type===t} onClick={()=>{ const u=[...pets]; u[i]={...u[i],type:t}; setPets(u); }}/>)}
+              </div>
+              <FLabel>Breed</FLabel>
+              <input placeholder="e.g. Golden Retriever, Tabby" value={p.breed} onChange={e=>{ const u=[...pets]; u[i]={...u[i],breed:e.target.value}; setPets(u); }}
+                style={{ width:"100%", background:T.tagBg, border:`1px solid ${T.border}`, borderRadius:T.rSm, padding:"9px 12px", color:T.text, fontSize:13.5, outline:"none", boxSizing:"border-box", marginBottom:12 }}/>
+              <FLabel>Age (years)</FLabel>
+              <input type="number" placeholder="0" value={p.age} onChange={e=>{ const u=[...pets]; u[i]={...u[i],age:e.target.value}; setPets(u); }}
+                style={{ width:90, background:T.tagBg, border:`1px solid ${T.border}`, borderRadius:T.rSm, padding:"9px 12px", color:T.text, fontSize:13.5, outline:"none" }}/>
+            </EntryCard>
+          ))}
+          <div onClick={()=>setPets([...pets,{type:"",breed:"",age:""}])}
+            style={{ display:"flex", alignItems:"center", gap:6, color:T.accent, fontSize:13.5, fontWeight:600, cursor:"pointer", padding:"8px 0", userSelect:"none" }}>
+            <Plus size={14}/> Add another pet
+          </div>
+        </div>
+      )}
+      <div style={{ marginTop:12 }}/>
+      <Foot onExit={goHub} onGo={()=>setScreen(S.KIDS)} dis={hasPets===null}/>
+    </div>
+  );
+
+  // ── CHILDREN ───────────────────────────────────────────────────────────────
+  const KidsScreen = () => (
+    <div style={{ flex:1, overflowY:"auto", padding:"32px 32px", maxWidth:620 }}>
+      <QHead back={()=>setScreen(S.PETS)} bl="Lifestyle" step="Lifestyle · 2 of 2"
+        title="Do you have any children?"
+        note="🔒 Only used to match you with relevant family and parenting campaigns. Never shared publicly."/>
+      <Radio label="Yes, I have children"    emoji="👶" sel={hasKids==="yes"} onClick={()=>setHasKids("yes")}/>
+      <Radio label="No, I don't have children"          sel={hasKids==="no"}  onClick={()=>setHasKids("no")}/>
+      <Radio label="I'm currently expecting" emoji="🤰" sel={hasKids==="exp"} onClick={()=>setHasKids("exp")}/>
+      {hasKids==="yes" && (
+        <div style={{ marginTop:14 }}>
+          {kids.map((k,i) => (
+            <EntryCard key={i} title={`Child ${i+1}`} remove={kids.length>1?()=>setKids(kids.filter((_,j)=>j!==i)):null}>
+              <FLabel>Gender</FLabel>
+              <div style={{ display:"flex", gap:8, marginBottom:14 }}>
+                {["Male","Female","Prefer not to say"].map(g => <SmChip key={g} label={g} sel={k.gender===g} onClick={()=>{ const u=[...kids]; u[i]={...u[i],gender:g}; setKids(u); }}/>)}
+              </div>
+              <FLabel>Date of birth</FLabel>
+              <input type="date" value={k.dob} onChange={e=>{ const u=[...kids]; u[i]={...u[i],dob:e.target.value}; setKids(u); }}
+                style={{ background:T.tagBg, border:`1px solid ${T.border}`, borderRadius:T.rSm, padding:"9px 12px", color:T.text, fontSize:13.5, outline:"none", marginBottom:6 }}/>
+              <div style={{ fontSize:12, color:T.textMuted }}>We use date of birth so your child's age stays automatically up to date.</div>
+            </EntryCard>
+          ))}
+          <div onClick={()=>setKids([...kids,{gender:"",dob:""}])}
+            style={{ display:"flex", alignItems:"center", gap:6, color:T.accent, fontSize:13.5, fontWeight:600, cursor:"pointer", padding:"8px 0", userSelect:"none" }}>
+            <Plus size={14}/> Add another child
+          </div>
+        </div>
+      )}
+      {hasKids==="exp" && (
+        <EntryCard title="Expected arrival">
+          <FLabel>Estimated due date (optional)</FLabel>
+          <input type="month" style={{ background:T.tagBg, border:`1px solid ${T.border}`, borderRadius:T.rSm, padding:"9px 12px", color:T.text, fontSize:13.5, outline:"none", marginBottom:8 }}/>
+          <div style={{ fontSize:12, color:T.textMuted }}>Helps us connect you with prenatal and newborn campaigns.</div>
+        </EntryCard>
+      )}
+      <div style={{ marginTop:12 }}/>
+      <Foot onExit={goHub} onGo={()=>{ mark("lifestyle"); setScreen(S.INTERESTS); }} dis={hasKids===null} label="Save and continue" note="Almost done — one optional step left."/>
+    </div>
+  );
+
+  // ── BRAND INTERESTS (design recommendation) ────────────────────────────────
+  const InterestsScreen = () => (
+    <div style={{ flex:1, overflowY:"auto", padding:"32px 32px", maxWidth:620 }}>
+      <div onClick={goHub} style={{ display:"flex", alignItems:"center", gap:5, color:T.textSub, fontSize:13, cursor:"pointer", marginBottom:16 }}>
+        <ChevronLeft size={15}/> Profile
+      </div>
+      {/* Clearly flagged as design recommendation */}
+      <div style={{ marginBottom:14 }}><DesignRecBadge/></div>
+      <div style={{ fontSize:11, fontWeight:700, color:T.accent, textTransform:"uppercase", letterSpacing:"0.8px", marginBottom:8 }}>Brand interests · Optional</div>
+      <div style={{ fontSize:21, fontWeight:700, color:T.text, marginBottom:8, letterSpacing:"-0.4px" }}>What do you want to work on?</div>
+      <div style={{ fontSize:14, color:T.textSub, marginBottom:22, lineHeight:1.55 }}>
+        Select campaign categories you're interested in. This helps us surface the right opportunities and sends a matching signal to relevant brands.
+      </div>
+      <div style={{ background:T.accentDim, border:`1px solid ${T.accent}30`, borderRadius:T.r, padding:"11px 14px", fontSize:13, color:T.accent, marginBottom:22, display:"flex", gap:8, lineHeight:1.5 }}>
+        <Sparkles size={14} style={{ flexShrink:0, marginTop:1 }}/>
+        This is a design recommendation — not yet in Tony's confirmed field list. Including it here to get team feedback on whether it belongs in MVP.
+      </div>
+      <div style={{ display:"flex", flexWrap:"wrap", gap:8, marginBottom:28 }}>
+        {BRAND_INTERESTS.map(i => {
+          const sel = interests.includes(i);
+          return (
+            <div key={i} onClick={()=>tog(interests,setInterests,i)}
+              style={{ display:"flex", alignItems:"center", gap:5, padding:"9px 15px", borderRadius:T.r, fontSize:13.5, fontWeight:sel?600:400, background:sel?T.accentDim:T.tagBg, border:`1px solid ${sel?T.accent:T.border}`, color:sel?T.accent:T.textSub, cursor:"pointer", userSelect:"none", transition:"all .15s" }}>
+              {sel && <Check size={11}/>}{i}
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ paddingTop:24, borderTop:`1px solid ${T.border}`, marginTop:8 }}>
+        <div style={{ fontSize:12.5, color:T.textSub, textAlign:"center", marginBottom:16, lineHeight:1.5 }}>
+          This step is optional — your profile is already complete. Brand interests helps us personalise your feed.
+        </div>
+        {/* Skip and Save are equal visual weight — this is not a gate */}
+        <div style={{ display:"flex", gap:10, justifyContent:"center" }}>
+          <button
+            onClick={()=>{ setScreen(S.DONE); }}
+            style={{ background:T.surface, color:T.textSub, border:`1px solid ${T.border}`, borderRadius:T.r, padding:"11px 22px", fontSize:14, fontWeight:600, cursor:"pointer" }}>
+            Skip for now
+          </button>
+          <button
+            onClick={()=>{ mark("interests"); setScreen(S.DONE); }}
+            style={{ background:T.accent, color:"#fff", border:"none", borderRadius:T.r, padding:"11px 22px", fontSize:14, fontWeight:600, cursor:"pointer", display:"flex", alignItems:"center", gap:6 }}>
+            Save and finish <Sparkles size={14}/>
+          </button>
+        </div>
+        <div style={{ fontSize:11.5, color:T.textMuted, textAlign:"center", marginTop:12 }}>
+          You can update your interests any time from your profile.
+        </div>
+      </div>
+    </div>
+  );
+
+  // ── COMPLETION ─────────────────────────────────────────────────────────────
+  const Done = () => (
+    <div style={{ flex:1, overflowY:"auto", display:"flex", alignItems:"center", justifyContent:"center", padding:32 }}>
+      <div style={{ textAlign:"center", maxWidth:440 }}>
+        <div style={{ width:72, height:72, borderRadius:"50%", background:T.successDim, display:"flex", alignItems:"center", justifyContent:"center", margin:"0 auto 24px", color:T.success }}>
+          <CheckCircle2 size={34}/>
+        </div>
+        <div style={{ fontSize:26, fontWeight:700, marginBottom:10, letterSpacing:"-0.5px" }}>Your profile is complete!</div>
+        <div style={{ fontSize:14, color:T.textSub, lineHeight:1.65, marginBottom:32 }}>
+          Thanks for sharing more about yourself. Your profile is now searchable — brands and ops teams can find you for campaigns that fit who you are.
+        </div>
+        <div style={{ display:"flex", gap:12, justifyContent:"center" }}>
+          <button onClick={goDiscover} style={{ background:T.accent, color:"#fff", border:"none", borderRadius:T.r, padding:"12px 22px", fontSize:14, fontWeight:600, cursor:"pointer", display:"flex", alignItems:"center", gap:6 }}>
+            Browse campaigns <ChevronRight size={15}/>
+          </button>
+          <button onClick={goMyJobs} style={{ background:T.surface, color:T.text, border:`1px solid ${T.border}`, borderRadius:T.r, padding:"12px 22px", fontSize:14, fontWeight:600, cursor:"pointer" }}>
+            My jobs
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  const MAP = {
+    [S.DISCOVER]:S.DISCOVER, [S.MY_JOBS]:S.MY_JOBS,
+    [S.HUB]:Hub, [S.CAT]:CatScreen, [S.ETH]:EthScreen,
+    [S.IND]:IndScreen, [S.LANG]:LangScreen,
+    [S.PETS]:PetsScreen, [S.KIDS]:KidsScreen,
+    [S.INTERESTS]:InterestsScreen, [S.DONE]:Done,
+  };
+
+  const renderScreen = () => {
+    if (screen===S.DISCOVER) return <Discover/>;
+    if (screen===S.MY_JOBS)  return <MyJobs/>;
+    const Comp = MAP[screen];
+    return Comp ? <Comp/> : <Discover/>;
+  };
+
+  return (
+    <div style={{ minHeight:"100vh", background:T.bg, color:T.text, fontFamily:"'DM Sans','Inter',system-ui,sans-serif", display:"flex", flexDirection:"column" }}>
+      {/* MVP scope label */}
+      <div style={{ background:"#1A1500", borderBottom:`1px solid ${T.warning}40`, padding:"6px 32px", display:"flex", alignItems:"center", gap:8, fontSize:12, color:T.warning, fontWeight:600 }}>
+        <span>MVP</span>
+        <span style={{ fontWeight:400, color:T.textSub }}>— Creator-facing profile questionnaire. No new surface built. Vibe check lives in the ops shortlist view (north star prototype).</span>
+      </div>
+      <Nav/>
+      <div style={{ display:"flex", flex:1, overflow:"hidden" }}>
+        {renderScreen()}
+      </div>
+    </div>
+  );
+}
