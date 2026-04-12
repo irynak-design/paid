@@ -1,6 +1,67 @@
-import { useState } from "react";
-import { Check, ChevronRight, ChevronLeft, Search, Plus, Trash2, AlertCircle, CheckCircle2, Clock, X, Sparkles } from "lucide-react";
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>#paid · Creator Profile Questionnaire (MVP · WIP)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #111113; color: #fff; font-family: 'DM Sans', 'Inter', system-ui, sans-serif; }
+    input, select, button { font-family: inherit; }
+    ::-webkit-scrollbar { width: 6px; } 
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel" data-presets="react">
+    const { useState, useEffect, useRef } = React;
 
+    // ── Lucide icon shims (SVG-based, no external dep) ────────────────────────
+    const Icon = (path, vb="0 0 24 24") => ({ size=16, color="currentColor", style={} }) => (
+      React.createElement('svg', {
+        xmlns:"http://www.w3.org/2000/svg", width:size, height:size,
+        viewBox:vb, fill:"none", stroke:color, strokeWidth:2,
+        strokeLinecap:"round", strokeLinejoin:"round", style:{flexShrink:0,...style}
+      }, ...path.map((d,i) => React.createElement('path',{key:i,d})))
+    );
+    const IconC = (els) => ({ size=16, color="currentColor", style={} }) => (
+      React.createElement('svg', {
+        xmlns:"http://www.w3.org/2000/svg", width:size, height:size,
+        viewBox:"0 0 24 24", fill:"none", stroke:color, strokeWidth:2,
+        strokeLinecap:"round", strokeLinejoin:"round", style:{flexShrink:0,...style}
+      }, ...els)
+    );
+
+    const Check         = Icon(["M20 6 9 17l-5-5"]);
+    const ChevronRight  = Icon(["m9 18 6-6-6-6"]);
+    const ChevronLeft   = Icon(["m15 18-6-6 6-6"]);
+    const Search        = Icon(["M21 21l-4.35-4.35","M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0"]);
+    const Plus          = Icon(["M12 5v14","M5 12h14"]);
+    const X             = Icon(["M18 6 6 18","M6 6l12 12"]);
+    const AlertCircle   = Icon(["M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10","M12 8v4","M12 16h.01"]);
+    const CheckCircle2  = Icon(["M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10","M9 12l2 2 4-4"]);
+    const Clock         = Icon(["M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10","M12 6v6l4 2"]);
+    const Sparkles      = Icon(["m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z","M5 3v4","M19 17v4","M3 5h4","M17 19h4"]);
+    const Trash2        = Icon(["M3 6h18","M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6","M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2","M10 11v6","M14 11v6"]);
+    const ArrowRight    = Icon(["M5 12h14","M12 5l7 7-7 7"]);
+    const SlidersHorizontal = Icon(["M21 4H8","M3 4h2","M7 4a2 2 0 1 0 4 0 2 2 0 0 0-4 0","M21 12h-7","M3 12h7","M13 12a2 2 0 1 0 4 0 2 2 0 0 0-4 0","M21 20h-2","M3 20h13","M19 20a2 2 0 1 0-4 0 2 2 0 0 0 4 0"]);
+    const Eye           = Icon(["M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z","M12 12m-3 0a3 3 0 1 0 6 0 3 3 0 0 0-6 0"]);
+    const Download      = Icon(["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4","M7 10l5 5 5-5","M12 15V3"]);
+    const ImageIcon     = Icon(["M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4","M3 15l5-5c.928-.893 2.072-.893 3 0l3 3","M14 14l1-1c.928-.893 2.072-.893 3 0l3 3","M18 22a4 4 0 1 0 0-8 4 4 0 0 0 0 8","M18 20v-4","M16 18h4"]);
+    const ExternalLink  = Icon(["M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6","M15 3h6v6","M10 14 21 3"]);
+    const TrendingUp    = Icon(["M22 7 13.5 15.5 8.5 10.5 2 17","M16 7h6v6"]);
+    const Zap           = Icon(["M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"]);
+    const Users         = Icon(["M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2","M9 7a4 4 0 1 0 8 0 4 4 0 0 0-8 0","M22 21v-2a4 4 0 0 0-3-3.87","M16 3.13a4 4 0 0 1 0 7.75"]);
+    const LayoutList    = Icon(["M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-7","M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5Z","M15 4h6","M15 8h6","M15 12h4"]);
+    const Filter        = Icon(["M22 3H2l8 9.46V19l4 2v-8.54L22 3"]);
+    const Star          = Icon(["M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"]);
+
+    
 // ─── TOKENS — v2 dark, exact match ───────────────────────────────────────────
 const T = {
   bg: "#111113",
@@ -57,7 +118,7 @@ const JOBS = [
   { id:6, title:"Sinless Spirits — Q2",      brand:"#paid", platform:"Multi-platform",platColor:"#8888AA", days:3,    applied:false, bg:"#180808", emoji:"🍸" },
 ];
 
-export default function MVPPrototype() {
+function MVPPrototype() {
   const [screen, setScreen]     = useState(S.DISCOVER);
   const [activeNav, setActiveNav] = useState("Discover");
   const [activeTab, setActiveTab] = useState("All jobs");
@@ -655,3 +716,10 @@ export default function MVPPrototype() {
     </div>
   );
 }
+
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(React.createElement(MVPPrototype, null));
+  </script>
+</body>
+</html>
