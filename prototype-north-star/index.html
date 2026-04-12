@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>#paid · Creator Matching North Star (WIP)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:#0F0F11;color:#F2F2F5;font-family:"DM Sans","Inter",system-ui,sans-serif}
+    input,select,button{font-family:inherit}
+    ::-webkit-scrollbar{width:5px}
+    ::-webkit-scrollbar-track{background:transparent}
+    ::-webkit-scrollbar-thumb{background:#333;border-radius:3px}
+    select option{background:#18181C;color:#F2F2F5}
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel" data-presets="react">
+    const {useState} = React;
+
+    // ── Lucide icon shims ─────────────────────────────────────────────────────
+    const _ic = (paths) => ({size=16,color="currentColor",style={}}) =>
+      React.createElement("svg",{xmlns:"http://www.w3.org/2000/svg",width:size,height:size,
+        viewBox:"0 0 24 24",fill:"none",stroke:color,strokeWidth:2,
+        strokeLinecap:"round",strokeLinejoin:"round",style:{flexShrink:0,...style}},
+        ...paths.map((d,i)=>React.createElement("path",{key:i,d})));
+
+    const Search            = _ic(["M21 21l-4.35-4.35","M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0"]);
+    const SlidersHorizontal = _ic(["M21 4H8","M3 4h2","M7 4a2 2 0 1 0 4 0 2 2 0 0 0-4 0","M21 12h-7","M3 12h7","M13 12a2 2 0 1 0 4 0 2 2 0 0 0-4 0","M21 20h-2","M3 20h13","M19 20a2 2 0 1 0-4 0 2 2 0 0 0 4 0"]);
+    const ChevronRight      = _ic(["m9 18 6-6-6-6"]);
+    const ChevronLeft       = _ic(["m15 18-6-6 6-6"]);
+    const Check             = _ic(["M20 6 9 17l-5-5"]);
+    const X                 = _ic(["M18 6 6 18","M6 6l12 12"]);
+    const Plus              = _ic(["M12 5v14","M5 12h14"]);
+    const Sparkles          = _ic(["m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z","M5 3v4","M19 17v4","M3 5h4","M17 19h4"]);
+    const ArrowRight        = _ic(["M5 12h14","M12 5l7 7-7 7"]);
+    const AlertCircle       = _ic(["M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10","M12 8v4","M12 16h.01"]);
+    const CheckCircle2      = _ic(["M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10","M9 12l2 2 4-4"]);
+    const Eye               = _ic(["M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z","M12 12m-3 0a3 3 0 1 0 6 0 3 3 0 0 0-6 0"]);
+    const Download          = _ic(["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4","M7 10l5 5 5-5","M12 15V3"]);
+    const ImageIcon         = _ic(["M15 8h.01","M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6Z","M3 16l5-5c.928-.893 2.072-.893 3 0l5 5","M14 14l1-1c.928-.893 2.072-.893 3 0l3 3"]);
+    const ExternalLink      = _ic(["M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6","M15 3h6v6","M10 14 21 3"]);
+    const TrendingUp        = _ic(["M22 7 13.5 15.5 8.5 10.5 2 17","M16 7h6v6"]);
+    const Zap               = _ic(["M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"]);
+    const Users             = _ic(["M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2","M9 7a4 4 0 1 0 8 0 4 4 0 0 0-8 0","M22 21v-2a4 4 0 0 0-3-3.87","M16 3.13a4 4 0 0 1 0 7.75"]);
+    const LayoutList        = _ic(["M3 5h18","M3 10h18","M3 15h18","M3 20h18"]);
+    const Filter            = _ic(["M22 3H2l8 9.46V19l4 2v-8.54L22 3"]);
+    const Star              = _ic(["M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"]);
+    const Clock             = _ic(["M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10","M12 6v6l4 2"]);
+
+
+// ─── TOKENS — v2 dark, ops/admin context ─────────────────────────────────────
+const T = {
+  bg:"#0F0F11", surface:"#18181C", surfaceHi:"#202026",
+  surfaceTop:"#28282F", border:"#2C2C36", borderHi:"#3C3C48",
+  accent:"#7B6EF6", accentHi:"#9080FF", accentDim:"#1A1730",
+  text:"#F2F2F5", textSub:"#8888A0", textMuted:"#505060",
+  success:"#22C55E", successDim:"#0C1F14",
+  warning:"#F59E0B", warningDim:"#1F1400",
+  error:"#EF4444", errorDim:"#1F0808",
+  tag:"#202028",
+  r:"8px", rSm:"5px", rLg:"12px", rPill:"999px",
+};
+
+// ─── VIEWS ────────────────────────────────────────────────────────────────────
+// Four acts matching the confirmed technical phases:
+// Act 1 — Creator side: structured profile (Phase 1)
+// Act 2 — Ops search: filter + table UI (Phase 2, Typesense + AG Grid)
+// Act 3 — Shortlist drawer: vibe check lives HERE per team decision
+// Act 4 — Business outcomes: metrics + what unlocks next
+const V = { INTRO:"intro", CREATOR:"creator", SEARCH:"search", SHORTLIST:"shortlist", OUTCOME:"outcome" };
+
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+const CREATORS = [
+  {
+    id:1, name:"Sylvia Ta", handle:"@hellosylviaa", av:"ST", avC:"#7B6EF6",
+    platform:"Instagram", followers:"142K", er:"4.8%", cpe:"$0.031",
+    location:"Toronto, ON", hired:12, optIns:28, approvalRate:"91%",
+    match:96,
+    cats:["Lifestyle","Beauty & Makeup","Comedy"],
+    ethnicity:["East Asian"], lang:["English","French"],
+    industry:"Media & Communications", status:"Full-time creator",
+    pets:"Cat (Siamese, 3yr)", children:"None",
+    // Vibe check content — lives in drawer only per team decision
+    // In production: Instagram API + past campaign deliverables
+    vibeEmoji:["🌸","💄","✨"], vibeColors:["#1a0714","#140a1a","#1a1000"],
+    vibeCaption:"Soft aesthetic · Cultural content · Beauty routines",
+    pastCampaigns:["Sephora LNY 2025","MAC Cosmetics Q3 2025"],
+    matchReasons:[
+      { icon:"👤", label:"Ethnicity", val:"East Asian — campaign targets EA creators", hit:true },
+      { icon:"🎨", label:"Content niche", val:"Lifestyle & Beauty match the brief", hit:true },
+      { icon:"🌍", label:"Language", val:"Posts in English & French", hit:true },
+      { icon:"📍", label:"Location", val:"Toronto — campaign targeting Ontario", hit:true },
+    ],
+  },
+  {
+    id:2, name:"Priya Sharma", handle:"@priyasharma", av:"PS", avC:"#F59E0B",
+    platform:"Instagram", followers:"67K", er:"5.9%", cpe:"$0.024",
+    location:"Mississauga, ON", hired:8, optIns:19, approvalRate:"89%",
+    match:92,
+    cats:["Parenting & Family","Lifestyle","Food & Beverage"],
+    ethnicity:["South Asian"], lang:["English","Hindi"],
+    industry:"Education", status:"Part-time creator",
+    pets:"None", children:"2 children (F/2yr, M/5yr)",
+    vibeEmoji:["👨‍👩‍👧‍👦","🍛","🎨"], vibeColors:["#1a0a00","#1a0800","#0a1000"],
+    vibeCaption:"Family moments · South Asian food · Kids activities",
+    pastCampaigns:["Arm & Hammer Q4 2025","Similac 2025"],
+    matchReasons:[
+      { icon:"👤", label:"Ethnicity", val:"South Asian — campaign targets SA creators", hit:true },
+      { icon:"🎨", label:"Content niche", val:"Parenting & Lifestyle match campaign", hit:true },
+      { icon:"👶", label:"Children", val:"2 children under 6 — targets young families", hit:true },
+      { icon:"📍", label:"Location", val:"Mississauga — in Ontario target region", hit:true },
+    ],
+  },
+  {
+    id:3, name:"Marcus Chen", handle:"@marcuscreates", av:"MC", avC:"#22C55E",
+    platform:"TikTok", followers:"89K", er:"6.2%", cpe:"$0.019",
+    location:"Vancouver, BC", hired:6, optIns:14, approvalRate:"78%",
+    match:74,
+    cats:["Health & Wellness","Sports & Fitness","Food & Beverage"],
+    ethnicity:["East Asian"], lang:["English","Cantonese"],
+    industry:"Health Care", status:"Part-time creator",
+    pets:"Dog (Labrador, 2yr)", children:"None",
+    vibeEmoji:["🏃","🥗","🐕"], vibeColors:["#0a1a0a","#0d1a0a","#0a1405"],
+    vibeCaption:"Active lifestyle · Clean eating · Outdoors with dog",
+    pastCampaigns:["Advocare Q1 2025"],
+    matchReasons:[
+      { icon:"👤", label:"Ethnicity", val:"East Asian — campaign targets EA creators", hit:true },
+      { icon:"🎨", label:"Content niche", val:"Health & Wellness matches", hit:true },
+      { icon:"🌍", label:"Language", val:"Posts in English (Cantonese not required)", hit:true },
+      { icon:"📍", label:"Location", val:"Vancouver — outside Ontario target area", hit:false },
+    ],
+  },
+  {
+    id:4, name:"Aisha Mensah", handle:"@aishacreates", av:"AM", avC:"#38BDF8",
+    platform:"Instagram", followers:"54K", er:"7.1%", cpe:"$0.022",
+    location:"Brampton, ON", hired:4, optIns:11, approvalRate:"85%",
+    match:81,
+    cats:["Lifestyle","Fashion","Entertainment"],
+    ethnicity:["Black or African Descent"], lang:["English","French"],
+    industry:"Arts", status:"Full-time creator",
+    pets:"None", children:"1 child (F/3yr)",
+    vibeEmoji:["👗","🌺","✨"], vibeColors:["#0a0a1a","#1a0a14","#0a1014"],
+    vibeCaption:"Fashion-forward · Vibrant aesthetic · Family moments",
+    pastCampaigns:["H&M Summer 2025"],
+    matchReasons:[
+      { icon:"👤", label:"Ethnicity", val:"Campaign targets EA/SA — partial mismatch", hit:false },
+      { icon:"🎨", label:"Content niche", val:"Lifestyle & Fashion partially match", hit:true },
+      { icon:"🌍", label:"Language", val:"Posts in English & French", hit:true },
+      { icon:"📍", label:"Location", val:"Brampton — in Ontario target region", hit:true },
+    ],
+  },
+  {
+    id:5, name:"Jake Morrison", handle:"@jakelifestyle", av:"JM", avC:"#A78BFA",
+    platform:"Multi-platform", followers:"203K", er:"3.4%", cpe:"$0.041",
+    location:"Calgary, AB", hired:18, optIns:31, approvalRate:"82%",
+    match:58,
+    cats:["Automotive","Outdoor & Nature","Technology"],
+    ethnicity:["White or Caucasian"], lang:["English"],
+    industry:"Transportation", status:"Full-time creator",
+    pets:"Dog (German Shepherd, 5yr)", children:"None",
+    vibeEmoji:["🚗","🏔️","📱"], vibeColors:["#0a1020","#101020","#0a1008"],
+    vibeCaption:"High production · Automotive reviews · Adventure",
+    pastCampaigns:["Clutch Q2 2025","Shell Q4 2025"],
+    matchReasons:[
+      { icon:"👤", label:"Ethnicity", val:"Campaign targets EA/SA — mismatch", hit:false },
+      { icon:"🎨", label:"Content niche", val:"Automotive doesn't match beauty brief", hit:false },
+      { icon:"🌍", label:"Language", val:"Posts in English only", hit:true },
+      { icon:"📍", label:"Location", val:"Calgary — outside Ontario target", hit:false },
+    ],
+  },
+];
+
+function NorthStarV3() {
+  const [view, setView]           = useState(V.INTRO);
+  const [shortlisted, setShortlisted] = useState([1, 2]); // start with 2 shortlisted to demo state
+  const [drawerCreator, setDrawerCreator] = useState(null); // vibe check drawer
+  const [searchQ, setSearchQ]     = useState("");
+  const [activeFilters, setActiveFilters] = useState({ ethnicity:"East/South Asian", location:"Ontario", lang:"EN/FR", match:"70+" });
+  const [sentOptIns, setSentOptIns] = useState(false);
+  const [removedIds, setRemovedIds] = useState([]);
+  const [actFilter, setActFilter] = useState("All");
+
+  const toggleShortlist = (id) => setShortlisted(p => p.includes(id) ? p.filter(x=>x!==id) : [...p,id]);
+  const removeFromShortlist = (id) => { setRemovedIds(p=>[...p,id]); setShortlisted(p=>p.filter(x=>x!==id)); };
+  const shortlistedCreators = CREATORS.filter(c => shortlisted.includes(c.id) && !removedIds.includes(c.id));
+
+  const filtered = CREATORS.filter(c =>
+    (searchQ==="" || c.name.toLowerCase().includes(searchQ.toLowerCase()) || c.cats.some(cat=>cat.toLowerCase().includes(searchQ.toLowerCase()))) &&
+    (actFilter==="All" || (actFilter==="90+" && c.match>=90) || (actFilter==="80+" && c.match>=80) || (actFilter==="70+" && c.match>=70))
+  ).sort((a,b)=>b.match-a.match);
+
+  // ── atoms ──────────────────────────────────────────────────────────────────
+  const Tag = ({label,color,bg,sm}) => (
+    <div style={{fontSize:sm?11:12,fontWeight:500,padding:sm?"2px 7px":"3px 9px",borderRadius:T.rPill,background:bg||T.tag,color:color||T.textSub,display:"inline-flex",alignItems:"center",flexShrink:0,whiteSpace:"nowrap"}}>{label}</div>
+  );
+  const MatchBadge = ({score}) => {
+    const c = score>=90?T.success:score>=80?T.accent:score>=70?T.warning:T.error;
+    const bg = score>=90?T.successDim:score>=80?T.accentDim:score>=70?T.warningDim:T.errorDim;
+    return <div style={{fontSize:12,fontWeight:700,padding:"3px 10px",borderRadius:T.rPill,background:bg,color:c,border:`1px solid ${c}40`,display:"flex",alignItems:"center",gap:4,flexShrink:0}}>{score>=90&&<Sparkles size={9}/>}{score}%</div>;
+  };
+  const Btn = ({children,onClick,v="primary",sm,disabled}) => (
+    <button onClick={disabled?undefined:onClick} style={{background:v==="primary"?T.accent:v==="ghost"?"transparent":T.surfaceTop,color:v==="primary"?"#fff":v==="ghost"?T.textSub:T.text,border:v==="outline"?`1px solid ${T.border}`:"none",borderRadius:T.r,padding:sm?"7px 12px":"10px 18px",fontSize:sm?12:13.5,fontWeight:600,cursor:disabled?"not-allowed":"pointer",display:"inline-flex",alignItems:"center",gap:5,opacity:disabled?0.5:1,userSelect:"none",whiteSpace:"nowrap"}}>
+      {children}
+    </button>
+  );
+
+  // ── Vibe Check Drawer — the confirmed pattern from the discovery doc ────────
+  // "A drawer opening from the shortlist with content previews is the right pattern"
+  const VibeDrawer = () => {
+    const c = drawerCreator;
+    if (!c) return null;
+    return (
+      <div style={{position:"fixed",inset:0,zIndex:200,display:"flex"}}>
+        {/* Backdrop */}
+        <div style={{flex:1,background:"rgba(0,0,0,0.6)"}} onClick={()=>setDrawerCreator(null)}/>
+        {/* Drawer */}
+        <div style={{width:420,background:T.surface,borderLeft:`1px solid ${T.border}`,overflowY:"auto",display:"flex",flexDirection:"column"}}>
+          {/* Header */}
+          <div style={{padding:"20px 20px 16px",borderBottom:`1px solid ${T.border}`,display:"flex",justifyContent:"space-between",alignItems:"flex-start",flexShrink:0}}>
+            <div style={{display:"flex",gap:12,alignItems:"center"}}>
+              <div style={{width:42,height:42,borderRadius:"50%",background:c.avC+"25",border:`2px solid ${c.avC}`,display:"flex",alignItems:"center",justifyContent:"center",color:c.avC,fontWeight:700,fontSize:14,flexShrink:0}}>{c.av}</div>
+              <div>
+                <div style={{fontSize:15,fontWeight:700,marginBottom:1}}>{c.name}</div>
+                <div style={{fontSize:12.5,color:T.textMuted}}>{c.handle} · {c.followers} · {c.er} ER</div>
+              </div>
+            </div>
+            <div style={{display:"flex",gap:8,alignItems:"center"}}>
+              <MatchBadge score={c.match}/>
+              <X size={18} color={T.textMuted} style={{cursor:"pointer"}} onClick={()=>setDrawerCreator(null)}/>
+            </div>
+          </div>
+
+          <div style={{padding:"18px 20px",flex:1,overflowY:"auto"}}>
+            {/* Vibe check — THE key feature, lives in drawer per team decision */}
+            <div style={{marginBottom:20}}>
+              <div style={{fontSize:11,fontWeight:700,color:T.textSub,textTransform:"uppercase",letterSpacing:"0.6px",marginBottom:8,display:"flex",alignItems:"center",gap:6}}>
+                <ImageIcon size={11}/> Content vibe
+                <span style={{fontSize:11,fontWeight:400,color:T.textMuted,textTransform:"none",letterSpacing:0}}>· from profile & past campaign deliverables</span>
+              </div>
+              {/* 3-post grid */}
+              <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:4,borderRadius:T.r,overflow:"hidden",marginBottom:8}}>
+                {c.vibeEmoji.map((emoji,i)=>(
+                  <div key={i} style={{height:110,background:c.vibeColors[i],display:"flex",alignItems:"center",justifyContent:"center",fontSize:36,flexDirection:"column",gap:4}}>
+                    {emoji}
+                  </div>
+                ))}
+              </div>
+              <div style={{fontSize:12,color:T.textMuted,fontStyle:"italic"}}>{c.vibeCaption}</div>
+            </div>
+
+            {/* Match breakdown */}
+            <div style={{background:T.accentDim,border:`1px solid ${T.accent}25`,borderRadius:T.rLg,padding:"14px 16px",marginBottom:16}}>
+              <div style={{fontSize:12,fontWeight:700,color:T.accent,marginBottom:12,display:"flex",alignItems:"center",gap:5}}><Sparkles size={12}/> Why {c.match}% match</div>
+              {c.matchReasons.map((r,i)=>(
+                <div key={i} style={{display:"flex",gap:10,alignItems:"flex-start",marginBottom:10}}>
+                  <span style={{fontSize:15,flexShrink:0,marginTop:1}}>{r.icon}</span>
+                  <div style={{flex:1}}>
+                    <div style={{fontSize:12.5,fontWeight:600,marginBottom:1}}>{r.label}</div>
+                    <div style={{fontSize:12,color:T.textSub,lineHeight:1.45}}>{r.val}</div>
+                  </div>
+                  {r.hit?<Check size={13} color={T.success} style={{flexShrink:0,marginTop:2}}/>:<X size={13} color={T.error} style={{flexShrink:0,marginTop:2}}/>}
+                </div>
+              ))}
+            </div>
+
+            {/* Stats */}
+            <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,marginBottom:16}}>
+              {[{l:"Campaigns",v:c.hired},{l:"Opt-ins sent",v:c.optIns},{l:"Approval rate",v:c.approvalRate}].map(s=>(
+                <div key={s.l} style={{background:T.tag,borderRadius:T.r,padding:"10px",textAlign:"center"}}>
+                  <div style={{fontSize:16,fontWeight:700,marginBottom:2}}>{s.v}</div>
+                  <div style={{fontSize:11,color:T.textMuted}}>{s.l}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Profile signals */}
+            <div style={{marginBottom:16}}>
+              <div style={{fontSize:11,fontWeight:700,color:T.textSub,textTransform:"uppercase",letterSpacing:"0.6px",marginBottom:8}}>Profile signals</div>
+              <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
+                {c.ethnicity.map(e=><Tag key={e} label={e} color={T.accent} bg={T.accentDim} sm/>)}
+                {c.lang.map(l=><Tag key={l} label={l} sm/>)}
+                {c.cats.slice(0,2).map(cat=><Tag key={cat} label={cat} sm/>)}
+                {c.pets!=="None"&&<Tag label={`🐾 ${c.pets.split(" ")[0]}`} color={T.success} bg={T.successDim} sm/>}
+                {c.children!=="None"&&<Tag label={`👶 ${c.children.split(" ")[0]} child`} color={T.warning} bg={T.warningDim} sm/>}
+              </div>
+            </div>
+
+            {/* Past campaigns */}
+            {c.pastCampaigns.length>0&&(
+              <div style={{marginBottom:20}}>
+                <div style={{fontSize:11,fontWeight:700,color:T.textSub,textTransform:"uppercase",letterSpacing:"0.6px",marginBottom:8}}>Past #paid campaigns</div>
+                {c.pastCampaigns.map(camp=>(
+                  <div key={camp} style={{fontSize:13,color:T.textSub,padding:"7px 10px",background:T.tag,borderRadius:T.rSm,marginBottom:6,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+                    {camp}<ExternalLink size={11} color={T.textMuted}/>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Footer action */}
+          <div style={{padding:"16px 20px",borderTop:`1px solid ${T.border}`,flexShrink:0}}>
+            <Btn v="primary" onClick={()=>{toggleShortlist(c.id);setDrawerCreator(null);}} style={{width:"100%",justifyContent:"center"}}>
+              {shortlisted.includes(c.id)?<React.Fragment><X size={13}/>Remove from shortlist</React.Fragment>:<React.Fragment><Plus size={13}/>Add to shortlist</React.Fragment>}
+            </Btn>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // ── NAV ─────────────────────────────────────────────────────────────────────
+  const Nav = () => (
+    <div style={{background:T.bg,borderBottom:`1px solid ${T.border}`,display:"flex",alignItems:"center",justifyContent:"space-between",padding:"0 24px",height:50,flexShrink:0,position:"sticky",top:0,zIndex:100}}>
+      <div style={{display:"flex",alignItems:"center",gap:20}}>
+        <div style={{fontWeight:800,fontSize:18,color:T.text,letterSpacing:"-0.5px"}}>#paid</div>
+        <div style={{fontSize:11,fontWeight:600,color:T.textMuted,background:T.surface,border:`1px solid ${T.border}`,padding:"2px 8px",borderRadius:T.rPill}}>Internal</div>
+        <div style={{display:"flex",gap:4}}>
+          {[
+            {label:"1. Creator profile",vw:V.CREATOR},
+            {label:"2. Ops search",vw:V.SEARCH},
+            {label:"3. Shortlist + vibe check",vw:V.SHORTLIST},
+            {label:"4. Outcomes",vw:V.OUTCOME},
+          ].map(({label,vw})=>{
+            const act=view===vw;
+            return(
+              <div key={vw} onClick={()=>setView(vw)} style={{display:"flex",alignItems:"center",gap:4,padding:"4px 10px",borderRadius:T.rPill,background:act?T.accentDim:"transparent",border:`1px solid ${act?T.accent:T.border}`,fontSize:11.5,fontWeight:act?600:400,color:act?T.accent:T.textMuted,cursor:"pointer",userSelect:"none"}}>
+                {label}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <div style={{display:"flex",alignItems:"center",gap:10}}>
+        {view===V.CREATOR&&<Tag label="Creator view" color={T.accent} bg={T.accentDim} sm/>}
+        {(view===V.SEARCH||view===V.SHORTLIST)&&<Tag label="Ops / internal view" color={T.warning} bg={T.warningDim} sm/>}
+        {view===V.OUTCOME&&<Tag label="Business outcomes" color={T.success} bg={T.successDim} sm/>}
+        <div style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.rPill,padding:"4px 12px 4px 5px",display:"flex",alignItems:"center",gap:7}}>
+          <div style={{width:24,height:24,borderRadius:"50%",background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",color:"#fff",fontSize:10,fontWeight:700}}>IK</div>
+          <span style={{fontSize:13,color:T.text}}>Iryna</span>
+        </div>
+      </div>
+    </div>
+  );
+
+  // ── INTRO ──────────────────────────────────────────────────────────────────
+  const Intro = () => (
+    <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",padding:"40px 32px"}}>
+      <div style={{maxWidth:600,textAlign:"center"}}>
+        <div style={{fontSize:11,fontWeight:700,color:T.accent,textTransform:"uppercase",letterSpacing:"1px",marginBottom:12}}>North star · WIP · Direction feedback only</div>
+        <div style={{fontSize:32,fontWeight:800,letterSpacing:"-0.8px",marginBottom:14,lineHeight:1.2}}>
+          Three findings.<br/>One data foundation.<br/>A system that closes all of them.
+        </div>
+        <div style={{fontSize:14,color:T.textSub,lineHeight:1.7,marginBottom:36,maxWidth:500,margin:"0 auto 36px"}}>
+          Built on confirmed team decisions — Typesense for search, AG Grid for the table UI, vibe check in the shortlist drawer. This is what the full loop looks like once Phase 1 ships.
+        </div>
+        <div style={{display:"flex",gap:12,justifyContent:"center",marginBottom:36}}>
+          {[
+            {n:"1",label:"Creator profile",sub:"Survey → searchable data",color:T.accent},
+            {n:"2",label:"Ops search",sub:"Typesense + AG Grid table",color:T.warning},
+            {n:"3",label:"Shortlist + vibe",sub:"Drawer — confirmed pattern",color:T.success},
+            {n:"4",label:"Outcomes",sub:"Metrics the data moves",color:"#38BDF8"},
+          ].map(s=>(
+            <div key={s.n} style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.rLg,padding:"14px 16px",textAlign:"left",minWidth:130}}>
+              <div style={{fontSize:10,fontWeight:700,color:s.color,textTransform:"uppercase",letterSpacing:"0.5px",marginBottom:5}}>Act {s.n}</div>
+              <div style={{fontSize:13,fontWeight:700,marginBottom:2,lineHeight:1.3}}>{s.label}</div>
+              <div style={{fontSize:11,color:T.textMuted,lineHeight:1.4}}>{s.sub}</div>
+            </div>
+          ))}
+        </div>
+        <Btn onClick={()=>setView(V.CREATOR)}>Start the story <ArrowRight size={14}/></Btn>
+      </div>
+    </div>
+  );
+
+  // ── ACT 1: CREATOR PROFILE ─────────────────────────────────────────────────
+  // Shows the structured profile that feeds Typesense — two tiers + brand interests
+  const CreatorProfile = () => (
+    <div style={{flex:1,overflowY:"auto",padding:"28px 32px",maxWidth:660}}>
+      {/* Finding anchor */}
+      <div style={{background:"#1A1500",border:`1px solid ${T.warning}40`,borderRadius:T.r,padding:"10px 14px",marginBottom:22,display:"flex",gap:8,fontSize:12.5,color:T.warning,lineHeight:1.5}}>
+        <AlertCircle size={13} style={{flexShrink:0,marginTop:1}}/>
+        <span><strong>Finding 1 — Data gap:</strong> 40,000 qualifier responses collected since 2022. Never linked to a creator profile. Never searchable. The survey fixes that — not by collecting new data, but by structuring what already exists.</span>
+      </div>
+
+      <div style={{fontSize:22,fontWeight:700,letterSpacing:"-0.5px",marginBottom:4}}>Your profile</div>
+      <div style={{fontSize:13.5,color:T.textSub,marginBottom:24,lineHeight:1.55}}>Complete your profile to get discovered and matched with the right campaigns. Answers are stored in your creator profile and used by the ops team to find you.</div>
+
+      {/* Progress */}
+      <div style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.rLg,padding:"14px 18px",marginBottom:18}}>
+        <div style={{display:"flex",justifyContent:"space-between",marginBottom:8}}>
+          <div style={{fontSize:11,fontWeight:700,color:T.textSub,textTransform:"uppercase",letterSpacing:"0.5px"}}>Profile strength</div>
+          <div style={{fontSize:13,fontWeight:700,color:T.accent}}>33%</div>
+        </div>
+        <div style={{height:4,background:T.border,borderRadius:10,overflow:"hidden"}}>
+          <div style={{width:"33%",height:"100%",background:`linear-gradient(90deg,${T.accent},${T.accentHi})`,borderRadius:10}}/>
+        </div>
+        <div style={{fontSize:11.5,color:T.textMuted,marginTop:6}}>1 of 3 sections complete · Data stored in api-profile → indexed by Typesense</div>
+      </div>
+
+      {/* Tier 1 */}
+      <div style={{fontSize:11,fontWeight:700,color:T.error,textTransform:"uppercase",letterSpacing:"0.6px",marginBottom:8,display:"flex",alignItems:"center",gap:5}}>
+        <div style={{width:7,height:7,borderRadius:"50%",background:T.error}}/>
+        Tier 1 — Required · Makes you visible in search
+      </div>
+      <div style={{background:T.successDim,border:`1px solid ${T.success}50`,borderRadius:T.rLg,padding:"14px 16px",marginBottom:14,display:"flex",alignItems:"center",justifyContent:"space-between",cursor:"pointer"}}>
+        <div style={{display:"flex",alignItems:"center",gap:12}}>
+          <div style={{width:36,height:36,borderRadius:T.r,background:T.successDim,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Check size={16} color={T.success}/></div>
+          <div>
+            <div style={{fontSize:13.5,fontWeight:700,marginBottom:1}}>Required fields</div>
+            <div style={{fontSize:12.5,color:T.textSub}}>Toronto, ON · Lifestyle · Beauty · Instagram · English · French</div>
+          </div>
+        </div>
+        <Tag label="Complete" color={T.success} bg={T.successDim} sm/>
+      </div>
+
+      {/* Tier 2 */}
+      <div style={{fontSize:11,fontWeight:700,color:T.accent,textTransform:"uppercase",letterSpacing:"0.6px",marginBottom:8,display:"flex",alignItems:"center",gap:5}}>
+        <Sparkles size={11} color={T.accent}/>
+        Tier 2 — Enrichment · Unlocks niche matching
+      </div>
+      <div style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.rLg,padding:"14px 16px",marginBottom:10,cursor:"pointer"}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+          <div style={{display:"flex",alignItems:"center",gap:12}}>
+            <div style={{width:36,height:36,borderRadius:T.r,background:T.accentDim,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,fontSize:18}}>✨</div>
+            <div>
+              <div style={{fontSize:13.5,fontWeight:700,marginBottom:1}}>Lifestyle enrichment</div>
+              <div style={{fontSize:12.5,color:T.textSub}}>Ethnicity · Industry · Children · Pets</div>
+            </div>
+          </div>
+          <div style={{display:"flex",gap:8,alignItems:"center"}}>
+            <Tag label="Unlocks niche matching" color={T.accent} bg={T.accentDim} sm/>
+            <ChevronRight size={15} color={T.textMuted}/>
+          </div>
+        </div>
+        {/* Data destination note */}
+        <div style={{marginTop:10,paddingTop:10,borderTop:`1px solid ${T.border}`,fontSize:12,color:T.textMuted}}>
+          Stored in <code style={{background:T.tag,padding:"1px 5px",borderRadius:3,fontSize:11}}>api-profile</code> → indexed into Typesense → ops can filter by ethnicity, profession, lifestyle signals
+        </div>
+      </div>
+
+      <div style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.rLg,padding:"14px 16px",marginBottom:24,cursor:"pointer"}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+          <div style={{display:"flex",alignItems:"center",gap:12}}>
+            <div style={{width:36,height:36,borderRadius:T.r,background:T.successDim,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,fontSize:18}}>🎯</div>
+            <div>
+              <div style={{fontSize:13.5,fontWeight:700,marginBottom:1}}>Brand interests</div>
+              <div style={{fontSize:12.5,color:T.textSub}}>Campaign categories you want to work in</div>
+            </div>
+          </div>
+          <div style={{display:"flex",gap:8,alignItems:"center"}}>
+            <Tag label="Design rec · Needs sign-off" color={T.accent} bg={T.accentDim} sm/>
+            <ChevronRight size={15} color={T.textMuted}/>
+          </div>
+        </div>
+        <div style={{marginTop:10,paddingTop:10,borderTop:`1px solid ${T.border}`,fontSize:12,color:T.textMuted}}>
+          Additional matching signal + adoption driver — gives creators a reason to complete the profile. Proposed for MVP; Tony to confirm.
+        </div>
+      </div>
+
+      {/* CTA to ops side */}
+      <div style={{background:`linear-gradient(135deg,${T.accentDim},${T.surface})`,border:`1px solid ${T.accent}40`,borderRadius:T.rLg,padding:"18px 20px",display:"flex",justifyContent:"space-between",alignItems:"center",gap:16}}>
+        <div>
+          <div style={{fontSize:14,fontWeight:700,marginBottom:4}}>Profile data is now searchable by ops</div>
+          <div style={{fontSize:13,color:T.textSub}}>Structured, codified, indexed. When enough creators complete this, the search tool becomes useful.</div>
+        </div>
+        <Btn onClick={()=>setView(V.SEARCH)}>See ops search <ArrowRight size={13}/></Btn>
+      </div>
+    </div>
+  );
+
+  // ── ACT 2: OPS SEARCH (Typesense + AG Grid pattern) ───────────────────────
+  // Table layout with filter panel — matching the confirmed AG Grid direction
+  const OpsSearch = () => (
+    <div style={{flex:1,overflowY:"auto",padding:"20px 24px"}}>
+      {/* Finding anchor */}
+      <div style={{background:"#1A1500",border:`1px solid ${T.warning}40`,borderRadius:T.r,padding:"10px 14px",marginBottom:16,display:"flex",gap:8,fontSize:12.5,color:T.warning,lineHeight:1.5}}>
+        <AlertCircle size={13} style={{flexShrink:0,marginTop:1}}/>
+        <span><strong>Finding 2 — Discoverability:</strong> 43% of campaigns go off-platform not because creators don't exist, but because they can't be found. 41,500 creators on platform, less than 5% contracted. Once profiles are structured and indexed, this is what search looks like.</span>
+      </div>
+
+      {/* Campaign brief strip */}
+      <div style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.rLg,padding:"12px 16px",marginBottom:14,display:"flex",gap:16,alignItems:"center",justifyContent:"space-between"}}>
+        <div>
+          <div style={{fontSize:11,color:T.textMuted,fontWeight:600,textTransform:"uppercase",letterSpacing:"0.4px",marginBottom:2}}>Campaign</div>
+          <div style={{fontSize:14,fontWeight:700}}>Sephora Lunar New Year 2026</div>
+          <div style={{fontSize:12,color:T.textSub}}>East / South Asian lifestyle creators · Ontario · English or French · 50K–300K followers</div>
+        </div>
+        <div style={{display:"flex",gap:6,flexWrap:"wrap",justifyContent:"flex-end",flexShrink:0}}>
+          {Object.values(activeFilters).map(f=>(
+            <div key={f} style={{background:T.accentDim,border:`1px solid ${T.accent}50`,borderRadius:T.rPill,padding:"3px 10px",fontSize:11.5,color:T.accent,display:"flex",gap:4,alignItems:"center"}}>
+              <Check size={9}/>{f}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Toolbar */}
+      <div style={{display:"flex",gap:8,marginBottom:12,alignItems:"center"}}>
+        <div style={{flex:1,background:T.tag,border:`1px solid ${T.border}`,borderRadius:T.r,padding:"8px 12px",display:"flex",gap:8,alignItems:"center"}}>
+          <Search size={13} color={T.textMuted}/>
+          <input value={searchQ} onChange={e=>setSearchQ(e.target.value)} placeholder="Search creators by name, niche, location, language..." style={{background:"transparent",border:"none",outline:"none",color:T.text,fontSize:13.5,flex:1}}/>
+        </div>
+        <div style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.r,padding:"8px 12px",display:"flex",gap:6,alignItems:"center",cursor:"pointer"}}>
+          <SlidersHorizontal size={13} color={T.textSub}/><span style={{fontSize:13,color:T.textSub}}>Filters</span>
+          <div style={{background:T.accent,color:"#fff",borderRadius:T.rPill,fontSize:10,fontWeight:700,padding:"1px 6px"}}>4</div>
+        </div>
+        <div style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.r,padding:"8px 12px",display:"flex",gap:5,alignItems:"center",cursor:"pointer"}}>
+          <Download size={13} color={T.textSub}/><span style={{fontSize:13,color:T.textSub}}>Export CSV</span>
+        </div>
+        <div style={{fontSize:12,color:T.textMuted,marginLeft:4}}>{filtered.length} results</div>
+      </div>
+
+      {/* Match filter */}
+      <div style={{display:"flex",gap:5,marginBottom:12,alignItems:"center"}}>
+        <div style={{fontSize:12,color:T.textMuted,marginRight:4}}>Match filter:</div>
+        {["All","90+","80+","70+"].map(f=>(
+          <div key={f} onClick={()=>setActFilter(f)} style={{padding:"4px 11px",borderRadius:T.rPill,fontSize:12,fontWeight:actFilter===f?600:400,background:actFilter===f?T.accentDim:T.tag,border:`1px solid ${actFilter===f?T.accent:T.border}`,color:actFilter===f?T.accent:T.textSub,cursor:"pointer",userSelect:"none"}}>{f}</div>
+        ))}
+        <div style={{marginLeft:"auto",fontSize:12,color:T.textMuted}}>{shortlisted.length} shortlisted</div>
+      </div>
+
+      {/* TABLE — AG Grid pattern, not card grid */}
+      {/* Column headers */}
+      <div style={{display:"grid",gridTemplateColumns:"2fr 80px 90px 100px 1fr 1fr 110px",gap:8,padding:"7px 12px",borderBottom:`1px solid ${T.border}`,marginBottom:0}}>
+        {["Creator","Match","Platform","Location","Profile signals","Past campaigns","Actions"].map(h=>(
+          <div key={h} style={{fontSize:11,fontWeight:700,color:T.textMuted,textTransform:"uppercase",letterSpacing:"0.5px"}}>{h}</div>
+        ))}
+      </div>
+
+      {/* Rows */}
+      {filtered.map(c=>(
+        <div key={c.id}
+          style={{display:"grid",gridTemplateColumns:"2fr 80px 90px 100px 1fr 1fr 110px",gap:8,padding:"12px 12px",borderBottom:`1px solid ${T.border}`,background:shortlisted.includes(c.id)?T.accentDim+"60":"transparent",alignItems:"center",transition:"background .1s"}}>
+          {/* Creator */}
+          <div style={{display:"flex",alignItems:"center",gap:10,minWidth:0}}>
+            <div style={{width:34,height:34,borderRadius:"50%",background:c.avC+"25",border:`2px solid ${c.avC}`,display:"flex",alignItems:"center",justifyContent:"center",color:c.avC,fontWeight:700,fontSize:13,flexShrink:0}}>{c.av}</div>
+            <div style={{minWidth:0}}>
+              <div style={{fontSize:13.5,fontWeight:600,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{c.name}</div>
+              <div style={{fontSize:11.5,color:T.textMuted}}>{c.handle} · {c.followers}</div>
+            </div>
+          </div>
+          {/* Match */}
+          <div><MatchBadge score={c.match}/></div>
+          {/* Platform */}
+          <div style={{fontSize:12.5,color:T.textSub}}>{c.platform}</div>
+          {/* Location */}
+          <div style={{fontSize:12.5,color:T.textSub,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{c.location}</div>
+          {/* Profile signals — the qualitative data from the survey */}
+          <div style={{display:"flex",flexWrap:"wrap",gap:4}}>
+            {c.ethnicity.map(e=><Tag key={e} label={e} color={T.accent} bg={T.accentDim} sm/>)}
+            {c.lang.slice(0,1).map(l=><Tag key={l} label={l} sm/>)}
+            {c.pets!=="None"&&<Tag label="🐾" color={T.success} bg={T.successDim} sm/>}
+            {c.children!=="None"&&<Tag label="👶" color={T.warning} bg={T.warningDim} sm/>}
+          </div>
+          {/* Past campaigns */}
+          <div style={{fontSize:12,color:T.textSub,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>
+            {c.pastCampaigns.length>0?c.pastCampaigns[0]:"—"}
+          </div>
+          {/* Actions */}
+          <div style={{display:"flex",gap:5,alignItems:"center"}}>
+            {/* Vibe check opens the drawer — per team decision */}
+            <button onClick={()=>setDrawerCreator(c)} style={{background:T.surfaceTop,border:`1px solid ${T.border}`,borderRadius:T.rSm,padding:"5px 8px",fontSize:11.5,color:T.textSub,cursor:"pointer",display:"flex",alignItems:"center",gap:3,whiteSpace:"nowrap"}}>
+              <Eye size={11}/> Vibe
+            </button>
+            <button onClick={()=>toggleShortlist(c.id)} style={{background:shortlisted.includes(c.id)?T.accent:T.surfaceTop,border:`1px solid ${shortlisted.includes(c.id)?T.accent:T.border}`,borderRadius:T.rSm,padding:"5px 8px",fontSize:11.5,color:shortlisted.includes(c.id)?"#fff":T.text,cursor:"pointer",display:"flex",alignItems:"center",gap:3,whiteSpace:"nowrap"}}>
+              {shortlisted.includes(c.id)?<Check size={11}/>:<Plus size={11}/>}
+              {shortlisted.includes(c.id)?"Added":"Add"}
+            </button>
+          </div>
+        </div>
+      ))}
+
+      {/* Sticky footer */}
+      {shortlisted.length>0&&(
+        <div style={{position:"sticky",bottom:0,background:T.bg,borderTop:`1px solid ${T.border}`,padding:"12px 0",display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:4}}>
+          <div style={{fontSize:13,color:T.textSub}}><strong style={{color:T.text}}>{shortlisted.length} creators</strong> shortlisted for Sephora LNY 2026</div>
+          <Btn onClick={()=>setView(V.SHORTLIST)}>Review shortlist <ChevronRight size={13}/></Btn>
+        </div>
+      )}
+    </div>
+  );
+
+  // ── ACT 3: SHORTLIST — vibe check lives HERE ───────────────────────────────
+  // "A drawer opening from the shortlist with content previews is the right pattern"
+  const Shortlist = () => {
+    const sl = shortlistedCreators.length>0 ? shortlistedCreators : CREATORS.slice(0,3);
+    const avg = Math.round(sl.reduce((a,c)=>a+c.match,0)/sl.length);
+
+    return (
+      <div style={{flex:1,overflowY:"auto",padding:"20px 24px"}}>
+        {/* Finding anchor */}
+        <div style={{background:"#0A1A0A",border:`1px solid ${T.success}40`,borderRadius:T.r,padding:"10px 14px",marginBottom:16,display:"flex",gap:8,fontSize:12.5,color:T.success,lineHeight:1.5}}>
+          <AlertCircle size={13} style={{flexShrink:0,marginTop:1}}/>
+          <span><strong>Finding 3 — Backwards shortlist:</strong> Ops adds 50 creators just to vibe-check their feeds, then removes more than half. The vibe check should happen before the shortlist action — which is why it lives in the drawer accessible from both search and shortlist. The shortlist should be the moment you have confidence.</span>
+        </div>
+
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
+          <div>
+            <div style={{fontSize:20,fontWeight:700,letterSpacing:"-0.4px",marginBottom:2}}>Sephora Lunar New Year 2026</div>
+            <div style={{fontSize:13,color:T.textSub}}>{sl.length} creators · vibe checked · ready to send opt-ins</div>
+          </div>
+          <div style={{display:"flex",gap:8}}>
+            <Btn v="outline" sm onClick={()=>setView(V.SEARCH)}>← Back to search</Btn>
+            <Btn sm onClick={()=>{setSentOptIns(true);setView(V.OUTCOME);}}>Send {sl.length} opt-ins <ArrowRight size={13}/></Btn>
+          </div>
+        </div>
+
+        {/* Confidence summary bar */}
+        <div style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.rLg,padding:"12px 18px",marginBottom:16,display:"flex",gap:0}}>
+          {[
+            {label:"Avg match",val:`${avg}%`,color:T.accent},
+            {label:"Ethnicity aligned",val:`${sl.filter(c=>c.matchReasons.find(r=>r.label==="Ethnicity"&&r.hit)).length}/${sl.length}`,color:T.success},
+            {label:"Ontario region",val:`${sl.filter(c=>c.location.match(/ON|Toronto|Mississauga|Brampton/)).length}/${sl.length}`,color:T.success},
+            {label:"Vibe confirmed",val:"All ✓",color:T.success},
+            {label:"Est. approval",val:"88%",color:T.success},
+          ].map((s,i)=>(
+            <div key={i} style={{flex:1,textAlign:"center",borderRight:i<4?`1px solid ${T.border}`:"none",padding:"0 10px"}}>
+              <div style={{fontSize:18,fontWeight:700,color:s.color,marginBottom:2}}>{s.val}</div>
+              <div style={{fontSize:11,color:T.textMuted}}>{s.label}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Shortlist rows — vibe check opens the drawer */}
+        {sl.map(c=>(
+          <div key={c.id} style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.rLg,padding:"16px 18px",marginBottom:10,display:"flex",gap:16,alignItems:"flex-start"}}>
+            {/* Avatar + match */}
+            <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:8,flexShrink:0}}>
+              <div style={{width:40,height:40,borderRadius:"50%",background:c.avC+"25",border:`2px solid ${c.avC}`,display:"flex",alignItems:"center",justifyContent:"center",color:c.avC,fontWeight:700,fontSize:14}}>{c.av}</div>
+              <MatchBadge score={c.match}/>
+            </div>
+            {/* Info */}
+            <div style={{flex:1,minWidth:0}}>
+              <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:3}}>
+                <div style={{fontSize:14.5,fontWeight:700}}>{c.name}</div>
+                <div style={{fontSize:12,color:T.textMuted}}>{c.handle}</div>
+                <Tag label={c.platform} sm/>
+              </div>
+              <div style={{fontSize:12.5,color:T.textSub,marginBottom:10}}>{c.followers} · {c.er} ER · {c.location} · {c.hired} campaigns hired</div>
+              {/* Profile signals */}
+              <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:10}}>
+                {c.ethnicity.map(e=><Tag key={e} label={e} color={T.accent} bg={T.accentDim} sm/>)}
+                {c.lang.map(l=><Tag key={l} label={l} sm/>)}
+                {c.cats.slice(0,2).map(cat=><Tag key={cat} label={cat} sm/>)}
+                {c.pets!=="None"&&<Tag label={`🐾 ${c.pets.split(" ")[0]}`} color={T.success} bg={T.successDim} sm/>}
+                {c.children!=="None"&&<Tag label={`👶 ${c.children.split("(")[0].trim()}`} color={T.warning} bg={T.warningDim} sm/>}
+              </div>
+              {/* Match signals */}
+              <div style={{background:T.accentDim,border:`1px solid ${T.accent}20`,borderRadius:T.rSm,padding:"8px 12px"}}>
+                <div style={{fontSize:11,fontWeight:700,color:T.accent,marginBottom:5,display:"flex",alignItems:"center",gap:4}}><Sparkles size={10}/> Match signals</div>
+                <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
+                  {c.matchReasons.filter(r=>r.hit).map((r,j)=>(
+                    <div key={j} style={{fontSize:12,color:T.textSub,display:"flex",gap:4,alignItems:"center"}}>
+                      <Check size={10} color={T.success}/>{r.icon} {r.label}
+                    </div>
+                  ))}
+                  {c.matchReasons.filter(r=>!r.hit).map((r,j)=>(
+                    <div key={j} style={{fontSize:12,color:T.error,display:"flex",gap:4,alignItems:"center"}}>
+                      <X size={10} color={T.error}/>{r.icon} {r.label}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+            {/* Actions */}
+            <div style={{display:"flex",flexDirection:"column",gap:8,flexShrink:0}}>
+              {/* VIBE CHECK — opens the drawer. This is the confirmed pattern. */}
+              <button onClick={()=>setDrawerCreator(c)} style={{background:T.accentDim,border:`1px solid ${T.accent}50`,borderRadius:T.r,padding:"8px 14px",fontSize:12.5,color:T.accent,cursor:"pointer",display:"flex",alignItems:"center",gap:5,fontWeight:600,whiteSpace:"nowrap"}}>
+                <ImageIcon size={13}/> Vibe check
+              </button>
+              <button onClick={()=>removeFromShortlist(c.id)} style={{background:T.errorDim,border:`1px solid ${T.error}40`,borderRadius:T.r,padding:"8px 14px",fontSize:12.5,color:T.error,cursor:"pointer",display:"flex",alignItems:"center",gap:5,whiteSpace:"nowrap"}}>
+                <X size={12}/> Remove
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  // ── ACT 4: OUTCOMES ────────────────────────────────────────────────────────
+  const Outcome = () => (
+    <div style={{flex:1,overflowY:"auto",padding:"32px 32px"}}>
+      <div style={{maxWidth:700,margin:"0 auto"}}>
+        <div style={{fontSize:11,fontWeight:700,color:T.success,textTransform:"uppercase",letterSpacing:"1px",marginBottom:12}}>Business outcomes</div>
+        <div style={{fontSize:26,fontWeight:800,letterSpacing:"-0.7px",marginBottom:8,lineHeight:1.2}}>Three findings. One data foundation.<br/>All three metrics move.</div>
+        <div style={{fontSize:14,color:T.textSub,marginBottom:32,lineHeight:1.65}}>The survey isn't a feature — it's the infrastructure that makes everything in this prototype possible.</div>
+
+        {/* Metrics */}
+        <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:14,marginBottom:28}}>
+          {[
+            {metric:"Roster turnaround",current:"7.3 days",target:"4.5 days",delta:"−2.8 days",how:"Structured profiles → one Typesense search instead of six disconnected tools",color:T.accent,finding:"Finding 1"},
+            {metric:"Off-platform sourcing",current:"44%",target:"<25%",delta:"−19 pts",how:"Searchable profiles → ops finds creators who already exist on platform",color:T.warning,finding:"Finding 2"},
+            {metric:"First-round approval",current:"84%",target:"85%+",delta:"+1 pt",how:"Vibe check in drawer before shortlist action → confident selections, smaller rosters",color:T.success,finding:"Finding 3"},
+          ].map((m,i)=>(
+            <div key={i} style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.rLg,padding:"18px"}}>
+              <div style={{fontSize:10,fontWeight:700,color:m.color,textTransform:"uppercase",letterSpacing:"0.5px",marginBottom:6}}>{m.metric}</div>
+              <div style={{display:"flex",gap:8,alignItems:"baseline",marginBottom:3}}>
+                <div style={{fontSize:12,color:T.textMuted,textDecoration:"line-through"}}>{m.current}</div>
+                <div style={{fontSize:22,fontWeight:800,color:m.color}}>{m.target}</div>
+              </div>
+              <div style={{fontSize:11,fontWeight:700,color:m.color,marginBottom:10}}>{m.delta}</div>
+              <div style={{fontSize:12.5,color:T.textSub,lineHeight:1.55,marginBottom:8}}>{m.how}</div>
+              <Tag label={m.finding} color={m.color} bg={`${m.color}15`} sm/>
+            </div>
+          ))}
+        </div>
+
+        {/* Technical phases */}
+        <div style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.rLg,padding:"20px",marginBottom:20}}>
+          <div style={{fontSize:12,fontWeight:700,color:T.textSub,textTransform:"uppercase",letterSpacing:"0.5px",marginBottom:14}}>Technical phases — confirmed with engineering</div>
+          <div style={{display:"flex",gap:0}}>
+            {[
+              {n:"P1",label:"Creator survey",sub:"api-profile · MVP",color:T.accent,active:true},
+              {n:"P2",label:"Typesense + AG Grid",sub:"Internal search UI",color:T.warning,active:false},
+              {n:"P3",label:"Social data indexed",sub:"Livesheet parity",color:T.success,active:false},
+              {n:"P4",label:"Qualifier reuse",sub:"Opt-in answers searchable",color:"#38BDF8",active:false},
+            ].map((p,i)=>(
+              <div key={i} style={{flex:1,display:"flex",alignItems:"center"}}>
+                <div style={{flex:1,textAlign:"center"}}>
+                  <div style={{fontSize:11,fontWeight:700,color:p.active?p.color:T.textMuted,marginBottom:4}}>{p.n}</div>
+                  <div style={{width:28,height:28,borderRadius:"50%",background:p.active?p.color:T.surfaceTop,border:`1px solid ${p.active?p.color:T.border}`,display:"flex",alignItems:"center",justifyContent:"center",color:p.active?"#fff":T.textMuted,margin:"0 auto 6px",fontSize:11,fontWeight:700}}>{i+1}</div>
+                  <div style={{fontSize:12,fontWeight:p.active?700:400,marginBottom:2,color:p.active?T.text:T.textSub}}>{p.label}</div>
+                  <div style={{fontSize:11,color:T.textMuted}}>{p.sub}</div>
+                </div>
+                {i<3&&<ArrowRight size={14} color={T.border} style={{flexShrink:0}}/>}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* What unlocks next */}
+        <div style={{background:T.surface,border:`1px solid ${T.border}`,borderRadius:T.rLg,padding:"18px"}}>
+          <div style={{fontSize:12,fontWeight:700,color:T.textSub,textTransform:"uppercase",letterSpacing:"0.5px",marginBottom:12}}>What this unlocks — V2 candidates</div>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+            {[
+              {icon:"🤖",title:"Brief-to-creator auto-matching",desc:"Brief → automatically surface qualified creators. Manual search becomes optional.",timing:"Q3"},
+              {icon:"📊",title:"Looker report quick win",desc:"Structured data feeds into Looker immediately. Ops hours start dropping this quarter.",timing:"Q2 ←now"},
+              {icon:"📩",title:"Direct brand invitations",desc:"Brands invite creators directly based on profile match — not mass opt-ins.",timing:"Q3–Q4"},
+              {icon:"🔄",title:"Structured rejection capture",desc:"Capture why brands reject rosters. Feed that signal back into matching logic.",timing:"Q3"},
+            ].map((n,i)=>(
+              <div key={i} style={{background:T.tag,borderRadius:T.r,padding:"12px 14px"}}>
+                <div style={{fontSize:18,marginBottom:6}}>{n.icon}</div>
+                <div style={{fontSize:13,fontWeight:600,marginBottom:3,display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:8}}>
+                  {n.title}
+                  <Tag label={n.timing} color={n.timing.includes("now")?T.success:T.accent} bg={n.timing.includes("now")?T.successDim:T.accentDim} sm/>
+                </div>
+                <div style={{fontSize:12,color:T.textSub,lineHeight:1.5}}>{n.desc}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div style={{marginTop:22,textAlign:"center"}}>
+          <Btn v="outline" onClick={()=>setView(V.INTRO)}>Restart</Btn>
+        </div>
+      </div>
+    </div>
+  );
+
+  const MAP = {[V.INTRO]:Intro,[V.CREATOR]:CreatorProfile,[V.SEARCH]:OpsSearch,[V.SHORTLIST]:Shortlist,[V.OUTCOME]:Outcome};
+  const CurrentScreen = MAP[view]||Intro;
+
+  return (
+    <div style={{minHeight:"100vh",background:T.bg,color:T.text,fontFamily:"'DM Sans','Inter',system-ui,sans-serif",display:"flex",flexDirection:"column"}}>
+      {/* Label bar */}
+      <div style={{background:"#0A0A1A",borderBottom:`1px solid ${T.accent}40`,padding:"5px 24px",display:"flex",alignItems:"center",gap:8,fontSize:11.5,color:T.accent,fontWeight:600}}>
+        <Sparkles size={11}/> North star · WIP · Direction feedback only
+        <span style={{color:T.textMuted,fontWeight:400,marginLeft:6}}>Built on confirmed team decisions: Typesense + AG Grid search table · Vibe check in shortlist drawer only · No match scores until Phase 2</span>
+      </div>
+      <Nav/>
+      <div style={{display:"flex",flex:1,overflow:"hidden",position:"relative"}}>
+        <CurrentScreen/>
+        {/* Vibe check drawer — confirmed pattern, opens from both search and shortlist */}
+        {drawerCreator && <VibeDrawer/>}
+      </div>
+    </div>
+  );
+}
+
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(React.createElement(NorthStarV3, null));
+  </script>
+</body>
+</html>
