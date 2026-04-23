@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Atlas — Creator Matching</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#F4F4F7;font-family:'Inter',sans-serif;color:#1C1C2E;overflow:hidden;font-size:13px}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#CCCCD8;border-radius:4px}
+input,select,button{font-family:'Inter',sans-serif}
+@keyframes fadeIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+.fade{animation:fadeIn .18s ease forwards}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const {useState,useEffect}=React;
+
+const C={
+  sb:'#1B1B2B',sbH:'rgba(255,255,255,.06)',sbA:'#C855FF',sbAB:'rgba(200,85,255,.13)',sbT:'#8A8AAE',
+  bg:'#F4F4F7',sur:'#FFF',surH:'#F7F7FB',surHv:'#F1F1F8',bd:'#E5E5EF',bdH:'#D2D2E2',
+  br:'#C855FF',brD:'#F8EEFF',brT:'#9B1FD4',
+  bl:'#4A7CFF',blD:'#EEF3FF',blT:'#2952CC',
+  gr:'#22C55E',grD:'#F0FDF4',grT:'#16A34A',
+  am:'#F59E0B',amD:'#FFFBEB',amT:'#B45309',
+  rd:'#EF4444',rdD:'#FEF2F2',rdT:'#DC2626',
+  tx:'#1C1C2E',ts:'#5C5C7C',tm:'#9090B0',
+  tg:'#EFEFF8',tgb:'#DCDCEC',
+  r:'6px',rs:'4px',rl:'10px',rp:'999px',
+};
+
+// Beauty image pool
+const B=['https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1487412912498-0447578fcca8?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1560472355-536de3962603?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1515688594390-b649af70d282?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1512496015851-a90fb38ba796?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1541167760496-1628856ab772?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1526045612212-70caf35c14df?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1519415510236-718bdfcd89c8?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1503236823255-94609f598e71?w=100&h=100&fit=crop'];
+// Family/lifestyle pool
+const F=['https://images.unsplash.com/photo-1476703993599-0035a21b17a9?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1492633423870-43d1cd2775eb?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1529516548873-9ce57c8f155e?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1567306226416-28f0efdc88ce?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1516627145497-ae6968895b74?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1474978528675-4a50a4508dc3?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1476703993599-0035a21b17a9?w=100&h=100&fit=crop'];
+// Fitness pool
+const G=['https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1546483875-ad9014c88eba?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1550345332-09e3ac987658?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=100&h=100&fit=crop'];
+// Fashion pool
+const H=['https://images.unsplash.com/photo-1483985988355-763728e1935b?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1526413232644-8a40f03cc03b?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1509631179647-0177331693ae?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1483985988355-763728e1935b?w=100&h=100&fit=crop','https://images.unsplash.com/photo-1526413232644-8a40f03cc03b?w=100&h=100&fit=crop'];
+
+const CREATORS=[
+  {id:1,name:'Sylvia Ta',handle:'@hellosylviaa',av:'ST',avC:'#C855FF',img:'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=60&h=60&fit=crop&crop=face',plat:'Instagram',fol:'142K',er:'4.8%',age:'26',gen:'Female',loc:'Toronto, ON',cats:['Lifestyle','Beauty'],eth:['East Asian'],lang:['English','French'],pets:'Cat',kids:'None',match:96,miss:[],why:[{k:'Ethnicity',v:'East Asian',ok:true},{k:'Language',v:'EN + FR',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Niche',v:'Lifestyle & Beauty',ok:true}],posts:B},
+  {id:2,name:'Priya Sharma',handle:'@priyasharma',av:'PS',avC:'#FF5F87',img:'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=60&h=60&fit=crop&crop=face',plat:'Instagram',fol:'67K',er:'5.9%',age:'31',gen:'Female',loc:'Mississauga, ON',cats:['Parenting','Lifestyle'],eth:['South Asian'],lang:['English','Hindi'],pets:'None',kids:'2 children',match:92,miss:['Pets — unconfirmed'],why:[{k:'Ethnicity',v:'South Asian',ok:true},{k:'Language',v:'EN + Hindi',ok:true},{k:'Location',v:'Mississauga, ON',ok:true},{k:'Kids',v:'2 children',ok:true}],posts:F},
+  {id:3,name:'Reena Kapoor',handle:'@reenakapoor',av:'RK',avC:'#EC4899',img:'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=60&h=60&fit=crop&crop=face&sat=20',plat:'Instagram',fol:'76K',er:'4.9%',age:'33',gen:'Female',loc:'Brampton, ON',cats:['Parenting','Food','Lifestyle'],eth:['South Asian'],lang:['English','Hindi','French'],pets:'None',kids:'3 children',match:94,miss:[],why:[{k:'Ethnicity',v:'South Asian',ok:true},{k:'Language',v:'EN + Hindi + FR',ok:true},{k:'Location',v:'Brampton, ON',ok:true},{k:'Kids',v:'3 children',ok:true}],posts:F},
+  {id:4,name:'Lily Chang',handle:'@lily.chang',av:'LC',avC:'#6366F1',img:'https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=60&h=60&fit=crop&crop=face&sat=10',plat:'Instagram',fol:'118K',er:'5.5%',age:'29',gen:'Female',loc:'Toronto, ON',cats:['Beauty','Skincare'],eth:['East Asian'],lang:['English','Cantonese','French'],pets:'Cat',kids:'None',match:93,miss:[],why:[{k:'Ethnicity',v:'East Asian',ok:true},{k:'Language',v:'EN + Cantonese + FR',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Pets',v:'Cat owner',ok:true}],posts:B},
+  {id:5,name:'Luna Park',handle:'@lunaparkcreates',av:'LP',avC:'#22C55E',img:'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?w=60&h=60&fit=crop&crop=face',plat:'TikTok',fol:'178K',er:'5.1%',age:'24',gen:'Female',loc:'Toronto, ON',cats:['Beauty','Lifestyle'],eth:['East Asian'],lang:['English','Korean'],pets:'Cat',kids:'None',match:88,miss:['FR — unconfirmed'],why:[{k:'Ethnicity',v:'East Asian',ok:true},{k:'Language',v:'EN + Korean (FR unconfirmed)',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Niche',v:'Beauty & Lifestyle',ok:true}],posts:B},
+  {id:6,name:'Parveen Kaur',handle:'@parveenkaur',av:'PK',avC:'#A855F7',img:'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=60&h=60&fit=crop&crop=face',plat:'TikTok',fol:'112K',er:'4.8%',age:'29',gen:'Female',loc:'Toronto, ON',cats:['Parenting','Food'],eth:['South Asian'],lang:['English','Punjabi','French'],pets:'Dog',kids:'1 child',match:95,miss:[],why:[{k:'Ethnicity',v:'South Asian',ok:true},{k:'Language',v:'EN + Punjabi + FR',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Kids + Dog',v:'1 child + dog',ok:true}],posts:F},
+  {id:7,name:'Divya Mehra',handle:'@divyamehra',av:'DM',avC:'#F59E0B',img:'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=60&h=60&fit=crop&crop=face&sat=10',plat:'Instagram',fol:'55K',er:'6.1%',age:'28',gen:'Female',loc:'Mississauga, ON',cats:['Beauty','Lifestyle'],eth:['South Asian'],lang:['English','Hindi'],pets:'Cat',kids:'None',match:91,miss:[],why:[{k:'Ethnicity',v:'South Asian',ok:true},{k:'Language',v:'EN + Hindi',ok:true},{k:'Location',v:'Mississauga, ON',ok:true},{k:'Pets',v:'Cat owner',ok:true}],posts:B},
+  {id:8,name:'Min-Ji Oh',handle:'@minjioh',av:'MO',avC:'#F43F5E',img:'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=60&h=60&fit=crop&crop=face&sat=-10',plat:'Multi',fol:'130K',er:'4.4%',age:'27',gen:'Female',loc:'Toronto, ON',cats:['Lifestyle','Food'],eth:['East Asian'],lang:['English','French','Korean'],pets:'Cat',kids:'None',match:95,miss:[],why:[{k:'Ethnicity',v:'East Asian',ok:true},{k:'Language',v:'EN + FR + Korean',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Pets',v:'Cat owner',ok:true}],posts:F},
+  {id:9,name:'Aisha Mensah',handle:'@aishacreates',av:'AM',avC:'#F59E0B',img:'https://images.unsplash.com/photo-1523824921871-d6f1a15151f1?w=60&h=60&fit=crop&crop=face',plat:'Instagram',fol:'54K',er:'7.1%',age:'29',gen:'Female',loc:'Brampton, ON',cats:['Lifestyle','Fashion'],eth:['Black / African Descent'],lang:['English','French'],pets:'None',kids:'1 child',match:81,miss:['Ethnicity — partial mismatch'],why:[{k:'Ethnicity',v:'Black/African — partial mismatch',ok:false},{k:'Language',v:'EN + FR',ok:true},{k:'Location',v:'Brampton, ON',ok:true},{k:'Kids',v:'1 child',ok:true}],posts:H},
+  {id:10,name:'Hana Suzuki',handle:'@hanasuzuki',av:'HS',avC:'#8B5CF6',img:'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?w=60&h=60&fit=crop&crop=face&sat=15',plat:'TikTok',fol:'187K',er:'4.7%',age:'23',gen:'Female',loc:'Toronto, ON',cats:['Beauty','Fashion'],eth:['East Asian'],lang:['English','Japanese'],pets:'None',kids:'None',match:87,miss:['FR — missing','Pets — unknown'],why:[{k:'Ethnicity',v:'East Asian',ok:true},{k:'Language',v:'EN + Japanese',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Niche',v:'Fashion & Beauty',ok:true}],posts:H},
+  {id:11,name:'Sofia Nguyen',handle:'@sofiacreates',av:'SN',avC:'#A855F7',img:'https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=60&h=60&fit=crop&crop=face',plat:'Multi',fol:'95K',er:'4.2%',age:'27',gen:'Female',loc:'Toronto, ON',cats:['Beauty','Fashion'],eth:['Southeast Asian'],lang:['English','French'],pets:'None',kids:'None',match:83,miss:['Children — unknown','Pets — unknown'],why:[{k:'Ethnicity',v:'Southeast Asian',ok:true},{k:'Language',v:'EN + FR',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Niche',v:'Beauty & Fashion',ok:true}],posts:H},
+  {id:12,name:'Kavya Nair',handle:'@kavyanair',av:'KN',avC:'#EC4899',img:'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=60&h=60&fit=crop&crop=face&hue=20',plat:'Instagram',fol:'48K',er:'7.2%',age:'32',gen:'Female',loc:'Mississauga, ON',cats:['Parenting','Lifestyle'],eth:['South Asian'],lang:['English','Malayalam','French'],pets:'Dog',kids:'2 children',match:93,miss:[],why:[{k:'Ethnicity',v:'South Asian',ok:true},{k:'Language',v:'EN + Malayalam + FR',ok:true},{k:'Location',v:'Mississauga, ON',ok:true},{k:'Kids',v:'2 children',ok:true}],posts:F},
+  {id:13,name:'Jenny Lim',handle:'@jennylimstyle',av:'JL',avC:'#6366F1',img:'https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=60&h=60&fit=crop&crop=face&sat=15',plat:'Instagram',fol:'143K',er:'3.8%',age:'28',gen:'Female',loc:'Toronto, ON',cats:['Fashion','Beauty'],eth:['East Asian'],lang:['English','Cantonese','French'],pets:'None',kids:'None',match:92,miss:['Pets — unknown'],why:[{k:'Ethnicity',v:'East Asian',ok:true},{k:'Language',v:'EN + Cantonese + FR',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Niche',v:'Fashion & Beauty',ok:true}],posts:H},
+  {id:14,name:'Simran Gill',handle:'@simrangill.fit',av:'SG',avC:'#06B6D4',img:'https://images.unsplash.com/photo-1523824921871-d6f1a15151f1?w=60&h=60&fit=crop&crop=face&sat=5',plat:'Instagram',fol:'61K',er:'6.5%',age:'26',gen:'Female',loc:'Brampton, ON',cats:['Fitness','Health'],eth:['South Asian'],lang:['English','Punjabi'],pets:'None',kids:'None',match:83,miss:['FR — missing','Pets — unknown','Children — unknown'],why:[{k:'Ethnicity',v:'South Asian',ok:true},{k:'Language',v:'EN + Punjabi',ok:true},{k:'Location',v:'Brampton, ON',ok:true},{k:'Niche',v:'Fitness & Health',ok:true}],posts:G},
+  {id:15,name:'Sana Mirza',handle:'@sanamirza',av:'SM',avC:'#A855F7',img:'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=60&h=60&fit=crop&crop=face&sat=5',plat:'Instagram',fol:'82K',er:'5.6%',age:'34',gen:'Female',loc:'Toronto, ON',cats:['Parenting','Food'],eth:['South Asian'],lang:['English','Urdu'],pets:'None',kids:'3 children',match:89,miss:['FR — unconfirmed','Pets — unknown'],why:[{k:'Ethnicity',v:'South Asian',ok:true},{k:'Language',v:'EN + Urdu',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Kids',v:'3 children',ok:true}],posts:F},
+  {id:16,name:'Marcus Chen',handle:'@marcuscreates',av:'MC',avC:'#4A7CFF',img:'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=60&h=60&fit=crop&crop=face',plat:'TikTok',fol:'89K',er:'6.2%',age:'28',gen:'Male',loc:'Vancouver, BC',cats:['Health','Fitness'],eth:['East Asian'],lang:['English','Cantonese'],pets:'Dog',kids:'None',match:74,miss:['Location — outside Ontario','FR — missing'],why:[{k:'Ethnicity',v:'East Asian',ok:true},{k:'Language',v:'EN only — FR missing',ok:false},{k:'Location',v:'Vancouver — outside Ontario',ok:false},{k:'Niche',v:'Health & Fitness',ok:true}],posts:G},
+  {id:17,name:'Aaliya Patel',handle:'@aaliyapatel',av:'AP',avC:'#F59E0B',img:'https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?w=60&h=60&fit=crop&crop=face',plat:'Instagram',fol:'99K',er:'4.3%',age:'26',gen:'Female',loc:'Toronto, ON',cats:['Fashion','Lifestyle'],eth:['South Asian'],lang:['English','Gujarati'],pets:'None',kids:'None',match:84,miss:['FR — missing','Pets — unknown','Children — unknown'],why:[{k:'Ethnicity',v:'South Asian',ok:true},{k:'Language',v:'EN + Gujarati',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Niche',v:'Fashion & Lifestyle',ok:true}],posts:H},
+  {id:18,name:'Tiana Park',handle:'@tianapark_',av:'TP',avC:'#F59E0B',img:'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?w=60&h=60&fit=crop&crop=face',plat:'TikTok',fol:'302K',er:'5.7%',age:'23',gen:'Female',loc:'Toronto, ON',cats:['Beauty','Comedy'],eth:['East Asian'],lang:['English'],pets:'Dog',kids:'None',match:86,miss:['FR — missing'],why:[{k:'Ethnicity',v:'East Asian',ok:true},{k:'Language',v:'EN only — FR missing',ok:false},{k:'Location',v:'Toronto, ON',ok:true},{k:'Niche',v:'Beauty & Comedy',ok:true}],posts:B},
+  {id:19,name:'Wren Liu',handle:'@wrenliu.fit',av:'WL',avC:'#06B6D4',img:'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=60&h=60&fit=crop&crop=face&hue=-10',plat:'Multi',fol:'156K',er:'4.6%',age:'26',gen:'Female',loc:'Toronto, ON',cats:['Fitness','Wellness'],eth:['East Asian'],lang:['English','Cantonese'],pets:'Dog',kids:'None',match:80,miss:['FR — missing','Children — unknown'],why:[{k:'Ethnicity',v:'East Asian',ok:true},{k:'Language',v:'EN + Cantonese',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Pets',v:'Dog owner',ok:true}],posts:G},
+  {id:20,name:'Nadia Hassan',handle:'@nadiabeauty',av:'NH',avC:'#06B6D4',img:'https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?w=60&h=60&fit=crop&crop=face&sat=-5',plat:'Instagram',fol:'63K',er:'6.8%',age:'30',gen:'Female',loc:'Toronto, ON',cats:['Beauty','Fashion'],eth:['Middle Eastern'],lang:['English','French'],pets:'None',kids:'None',match:80,miss:['Ethnicity — outside target','Pets — unknown','Children — unknown'],why:[{k:'Ethnicity',v:'Middle Eastern — outside target',ok:false},{k:'Language',v:'EN + FR',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Niche',v:'Beauty & Fashion',ok:true}],posts:B},
+];
+
+
+// ─── SVG ICON HELPER ──────────────────────────────────────────
+const ic=(d)=>({size=14,color="currentColor",style:s={}})=>
+  React.createElement('svg',{xmlns:"http://www.w3.org/2000/svg",width:size,height:size,viewBox:"0 0 24 24",fill:"none",stroke:color,strokeWidth:1.75,strokeLinecap:"round",strokeLinejoin:"round",style:{flexShrink:0,...s}},
+    ...d.map((p,i)=>React.createElement('path',{key:i,d:p})));
+const SR=ic(["M21 21l-4.35-4.35","M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0"]);
+const CR=ic(["m9 18 6-6-6-6"]);const CL=ic(["m15 18-6-6 6-6"]);
+const XX=ic(["M18 6 6 18","M6 6l12 12"]);const CK=ic(["M20 6 9 17l-5-5"]);
+const SK=ic(["m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z","M5 3v4","M19 17v4","M3 5h4","M17 19h4"]);
+const UP=ic(["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4","M17 8l-5-5-5 5","M12 3v12"]);
+const DN=ic(["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4","M7 10l5 5 5-5","M12 15V3"]);
+const EY=ic(["M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z","M12 12m-3 0a3 3 0 1 0 6 0 3 3 0 0 0-6 0"]);
+const PL=ic(["M12 5v14","M5 12h14"]);
+const ZP=ic(["M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"]);
+const SL=ic(["M21 4H8","M3 4h2","M7 4a2 2 0 1 0 4 0 2 2 0 0 0-4 0","M21 12h-7","M3 12h7","M13 12a2 2 0 1 0 4 0 2 2 0 0 0-4 0","M21 20h-2","M3 20h13","M19 20a2 2 0 1 0-4 0 2 2 0 0 0 4 0"]);
+const US=ic(["M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2","M12 7a4 4 0 1 0-8 0 4 4 0 0 0 8 0","M22 21v-2a4 4 0 0 0-3-3.87","M16 3.13a4 4 0 0 1 0 7.75"]);
+const BC=ic(["M3 3v18h18","M18 17V9","M13 17V5","M8 17v-3"]);
+const FT=ic(["M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z","M14 2v6h6","M16 13H8","M16 17H8","M10 9H8"]);
+const TG=ic(["M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z","M7 7h.01"]);
+const LI=ic(["M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71","M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"]);
+const PN=ic(["M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"]);
+const TU=ic(["M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z","M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"]);
+const TD=ic(["M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10z","M17 2h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"]);
+const GR=ic(["M3 3h7v7H3z","M14 3h7v7h-7z","M14 14h7v7h-7z","M3 14h7v7H3z"]);
+const LS=ic(["M8 6h13","M8 12h13","M8 18h13","M3 6h.01","M3 12h.01","M3 18h.01"]);
+
+// ─── ATOMS ───────────────────────────────────────────────────
+const Btn=({ch,onClick,v="primary",sm,full,dis})=>{
+  const vs={primary:{background:C.br,color:'#fff',border:'none'},secondary:{background:'#fff',color:C.tx,border:`1px solid ${C.bd}`},ghost:{background:'transparent',color:C.ts,border:`1px solid ${C.bd}`}};
+  const x=vs[v]||vs.primary;
+  return <button onClick={dis?undefined:onClick} style={{...x,borderRadius:C.r,padding:sm?'5px 10px':'7px 15px',fontSize:sm?11.5:12.5,fontWeight:500,cursor:dis?'not-allowed':'pointer',display:'inline-flex',alignItems:'center',justifyContent:'center',gap:5,opacity:dis?.4:1,userSelect:'none',whiteSpace:'nowrap',width:full?'100%':'auto',transition:'opacity .12s',flexShrink:0}}>{ch}</button>;
+};
+const Bdg=({l,co,bg,sm})=><span style={{fontSize:sm?10:11,fontWeight:500,padding:sm?'1px 6px':'2px 8px',borderRadius:C.rp,background:bg||C.tg,color:co||C.tm,border:`1px solid ${C.tgb}`,display:'inline-flex',alignItems:'center',whiteSpace:'nowrap',flexShrink:0}}>{l}</span>;
+const MP=({s})=>{const c=s>=90?C.grT:s>=80?C.brT:s>=70?C.amT:C.rdT,b=s>=90?C.grD:s>=80?C.brD:s>=70?C.amD:C.rdD;return <span style={{fontSize:11.5,fontWeight:600,padding:'2px 8px',borderRadius:C.rp,background:b,color:c,display:'inline-flex',alignItems:'center',gap:3,whiteSpace:'nowrap'}}>{s>=90&&<SK size={9}/>}{s}%</span>;};
+const Av=({av,color,img,size=28})=><div style={{width:size,height:size,borderRadius:'50%',overflow:'hidden',flexShrink:0,background:color+'18',border:`1.5px solid ${color}40`,display:'flex',alignItems:'center',justifyContent:'center'}}><img src={img} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}} onError={e=>{e.target.style.display='none';e.target.parentNode.innerHTML=`<span style="color:${color};font-weight:600;font-size:${size*.32}px">${av}</span>`;}} /></div>;
+
+// Thumbnail with hover thumbs
+const ThumbImg=({src,cid,idx,thumbs,onThumb})=>{
+  const [hov,setHov]=useState(false);
+  const key=`${cid}-${idx}`;
+  const t=thumbs[key];
+  return <div style={{position:'relative',overflow:'hidden',background:C.surH,borderRadius:2}} onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)}>
+    <img src={src} alt="" style={{width:'100%',aspectRatio:'1',objectFit:'cover',display:'block',transition:'transform .18s',transform:hov?'scale(1.05)':'scale(1)'}} onError={e=>e.target.parentNode.style.background='#E0E0EC'}/>
+    {t===true&&<div style={{position:'absolute',top:3,right:3,width:14,height:14,borderRadius:'50%',background:C.gr,display:'flex',alignItems:'center',justifyContent:'center'}}><CK size={9} color="#fff"/></div>}
+    {t===false&&<div style={{position:'absolute',top:3,right:3,width:14,height:14,borderRadius:'50%',background:C.rd,display:'flex',alignItems:'center',justifyContent:'center'}}><XX size={8} color="#fff"/></div>}
+    {hov&&<div style={{position:'absolute',inset:0,background:'rgba(0,0,0,.38)',display:'flex',alignItems:'flex-end',justifyContent:'center',gap:3,padding:'0 3px 4px'}}>
+      <button onClick={e=>{e.stopPropagation();onThumb(key,true);}} style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center',padding:'3px 0',borderRadius:2,border:`1px solid ${t===true?C.gr:'rgba(255,255,255,.3)'}`,background:t===true?C.gr:'rgba(0,0,0,.5)',color:'#fff',cursor:'pointer'}}><TU size={10}/></button>
+      <button onClick={e=>{e.stopPropagation();onThumb(key,false);}} style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center',padding:'3px 0',borderRadius:2,border:`1px solid ${t===false?C.rd:'rgba(255,255,255,.3)'}`,background:t===false?C.rd:'rgba(0,0,0,.5)',color:'#fff',cursor:'pointer'}}><TD size={10}/></button>
+    </div>}
+  </div>;
+};
+
+// ─── SIDEBAR ─────────────────────────────────────────────────
+const Sidebar=({sc,nav})=>{
+  const It=({l,i,s})=>{const a=sc===s||(s==='mode'&&['mode','brief','tokens','manual'].includes(sc));return <div onClick={()=>nav(s)} style={{display:'flex',alignItems:'center',gap:9,padding:'7px 13px',borderRadius:C.rs,cursor:'pointer',margin:'1px 8px',background:a?C.sbAB:'transparent',color:a?C.sbA:C.sbT,fontWeight:a?600:400,fontSize:12,transition:'all .12s'}} onMouseEnter={e=>!a&&(e.currentTarget.style.background=C.sbH)} onMouseLeave={e=>!a&&(e.currentTarget.style.background='transparent')}>{i}{l}</div>;};
+  const Sec=({l})=><div style={{padding:'12px 13px 4px',fontSize:9.5,fontWeight:600,color:'rgba(255,255,255,.25)',letterSpacing:'1.2px',textTransform:'uppercase'}}>{l}</div>;
+  return <div style={{width:190,background:C.sb,display:'flex',flexDirection:'column',flexShrink:0}}>
+    <div style={{padding:'15px 15px 12px',display:'flex',alignItems:'center',gap:9,borderBottom:'1px solid rgba(255,255,255,.06)'}}>
+      <div style={{width:24,height:24,borderRadius:6,background:C.br,display:'flex',alignItems:'center',justifyContent:'center'}}><span style={{fontWeight:900,fontSize:13,color:'#fff'}}>#</span></div>
+      <span style={{fontWeight:700,fontSize:14.5,color:'#fff',letterSpacing:'-0.3px'}}>Atlas</span>
+    </div>
+    <div style={{flex:1,padding:'6px 0',overflowY:'auto'}}>
+      <Sec l="Main"/><It l="Dashboard" i={<BC size={13}/>} s="dash"/><It l="Campaigns" i={<FT size={13}/>} s="camp"/>
+      <Sec l="Explore"/><It l="Creators" i={<US size={13}/>} s="mode"/><It l="Posts" i={<LS size={13}/>} s="posts"/>
+      <Sec l="Settings"/><It l="Rules" i={<FT size={13}/>} s="rules"/><It l="Taxonomies" i={<TG size={13}/>} s="tax"/><It l="Threshold Sets" i={<SL size={13}/>} s="thresh"/>
+    </div>
+    <div style={{padding:'10px 13px',borderTop:'1px solid rgba(255,255,255,.06)',display:'flex',alignItems:'center',gap:8}}>
+      <div style={{width:24,height:24,borderRadius:'50%',background:C.br,display:'flex',alignItems:'center',justifyContent:'center',fontSize:9.5,fontWeight:700,color:'#fff',flexShrink:0}}>IK</div>
+      <div style={{minWidth:0}}><div style={{fontSize:11.5,fontWeight:500,color:'rgba(255,255,255,.8)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>Iryna Kuny...</div><div style={{fontSize:10,color:'rgba(255,255,255,.3)'}}>ikunytska@h...</div></div>
+    </div>
+  </div>;
+};
+
+// ─── VIBE DRAWER ─────────────────────────────────────────────
+const VibeDrawer=({c,inL,onTog,onClose})=>{
+  const [thumbs,setThumbs]=useState({});
+  const [hov,setHov]=useState(null);
+  const setT=(k,v)=>setThumbs(p=>({...p,[k]:p[k]===v?null:v}));
+
+  const allPosts=Array.from({length:30},(_,i)=>({
+    img:c.posts[i%c.posts.length],
+    tags:[c.cats[i%c.cats.length],...(c.pets!=='None'&&i%3===1?[`Pets`]:[]),...(c.kids!=='None'&&i%4===2?[`Children`]:[])],
+    id:i,
+  }));
+
+  return <div style={{position:'fixed',inset:0,zIndex:400,display:'flex'}}>
+    <div style={{flex:1,background:'rgba(0,0,0,.28)'}} onClick={onClose}/>
+    <div style={{width:440,background:'#fff',borderLeft:`1px solid ${C.bd}`,display:'flex',flexDirection:'column'}} className="fade">
+      <div style={{padding:'13px 16px',borderBottom:`1px solid ${C.bd}`,display:'flex',justifyContent:'space-between',alignItems:'center',flexShrink:0}}>
+        <div style={{display:'flex',gap:9,alignItems:'center'}}>
+          <Av av={c.av} color={c.avC} img={c.img} size={34}/>
+          <div><div style={{fontSize:13.5,fontWeight:600,marginBottom:2}}>{c.name}</div><div style={{fontSize:11,color:C.tm}}>{c.handle} · {c.plat}</div></div>
+        </div>
+        <div style={{display:'flex',gap:8,alignItems:'center'}}><MP s={c.match}/><XX size={14} color={C.tm} style={{cursor:'pointer'}} onClick={onClose}/></div>
+      </div>
+      <div style={{flex:1,overflowY:'auto'}}>
+        {/* Match signals */}
+        <div style={{padding:'12px 16px',borderBottom:`1px solid ${C.bd}`}}>
+          <div style={{background:C.brD,border:`1px solid ${C.br}18`,borderRadius:C.rl,padding:'10px 12px',marginBottom:c.miss.length>0?8:0}}>
+            <div style={{fontSize:10.5,fontWeight:600,color:C.brT,marginBottom:8,display:'flex',alignItems:'center',gap:4}}><SK size={10}/>Why {c.match}% match</div>
+            {c.why.map((w,i)=><div key={i} style={{display:'flex',gap:8,alignItems:'flex-start',marginBottom:i<c.why.length-1?6:0}}>
+              <div style={{flex:1,fontSize:12,color:C.ts,lineHeight:1.4}}><strong style={{color:C.tx,fontWeight:500}}>{w.k}</strong> — {w.v}</div>
+              {w.ok?<CK size={11} color={C.gr}/>:<XX size={11} color={C.rd}/>}
+            </div>)}
+          </div>
+          {c.miss.length>0&&<div style={{background:C.amD,border:`1px solid ${C.am}25`,borderRadius:C.r,padding:'8px 11px'}}>
+            <div style={{fontSize:10.5,fontWeight:600,color:C.amT,marginBottom:4}}>Missing / unconfirmed</div>
+            {c.miss.map((m,i)=><div key={i} style={{fontSize:11.5,color:C.amT,marginBottom:i<c.miss.length-1?2:0}}>· {m}</div>)}
+          </div>}
+        </div>
+        {/* Stats + tags */}
+        <div style={{padding:'10px 16px',borderBottom:`1px solid ${C.bd}`}}>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:5,marginBottom:9}}>
+            {[{l:'Followers',v:c.fol},{l:'Eng. rate',v:c.er},{l:'Location',v:c.loc.split(',')[0]},{l:'Age',v:c.age}].map(x=>(
+              <div key={x.l} style={{background:C.surH,borderRadius:C.r,padding:'6px',textAlign:'center'}}>
+                <div style={{fontSize:12.5,fontWeight:600,marginBottom:1}}>{x.v}</div>
+                <div style={{fontSize:10,color:C.tm}}>{x.l}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{display:'flex',flexWrap:'wrap',gap:4}}>
+            {c.eth.map(e=><Bdg key={e} l={e} co={C.brT} bg={C.brD} sm/>)}
+            {c.lang.map(l=><Bdg key={l} l={l} sm/>)}
+            {c.cats.map(ct=><Bdg key={ct} l={ct} sm/>)}
+            {c.kids!=='None'&&<Bdg l={`👶 ${c.kids}`} co={C.amT} bg={C.amD} sm/>}
+            {c.pets!=='None'&&<Bdg l={`🐾 ${c.pets}`} co={C.grT} bg={C.grD} sm/>}
+          </div>
+        </div>
+        {/* Post grid */}
+        <div style={{padding:'10px 16px 6px'}}>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:7}}>
+            <div style={{fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px'}}>Posts · 30 scanned</div>
+            <div style={{fontSize:11,color:C.tm}}>
+              <span style={{color:C.grT,fontWeight:500}}>{Object.values(thumbs).filter(v=>v===true).length} confirmed</span>
+              {' · '}
+              <span style={{color:C.rdT,fontWeight:500}}>{Object.values(thumbs).filter(v=>v===false).length} flagged</span>
+            </div>
+          </div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:3}}>
+            {allPosts.map((post,i)=>{
+              const isHov=hov===i;
+              const t=thumbs[i];
+              return <div key={i} style={{position:'relative',aspectRatio:'1',background:C.surH,overflow:'hidden',cursor:'pointer',borderRadius:2}} onMouseEnter={()=>setHov(i)} onMouseLeave={()=>setHov(null)}>
+                <img src={post.img} alt="" style={{width:'100%',height:'100%',objectFit:'cover',transition:'transform .18s',transform:isHov?'scale(1.04)':'scale(1)'}} onError={e=>e.target.parentNode.style.background='#E0E0EC'}/>
+                <div style={{position:'absolute',top:3,left:3,right:3,display:'flex',flexWrap:'wrap',gap:2,pointerEvents:'none'}}>
+                  {post.tags.map(a=><span key={a} style={{fontSize:9,fontWeight:600,padding:'1px 4px',borderRadius:2,background:'rgba(0,0,0,.6)',color:'#fff',backdropFilter:'blur(2px)',whiteSpace:'nowrap',lineHeight:1.4}}>{a}</span>)}
+                </div>
+                {t===true&&<div style={{position:'absolute',top:3,right:3,width:14,height:14,borderRadius:'50%',background:C.gr,display:'flex',alignItems:'center',justifyContent:'center'}}><CK size={9} color="#fff"/></div>}
+                {t===false&&<div style={{position:'absolute',top:3,right:3,width:14,height:14,borderRadius:'50%',background:C.rd,display:'flex',alignItems:'center',justifyContent:'center'}}><XX size={8} color="#fff"/></div>}
+                {isHov&&<div style={{position:'absolute',inset:0,background:'rgba(0,0,0,.35)',display:'flex',alignItems:'flex-end',justifyContent:'center',padding:'0 5px 5px',gap:4}}>
+                  <button onClick={e=>{e.stopPropagation();setT(i,true);}} style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center',padding:'3px 0',borderRadius:2,border:`1px solid ${t===true?C.gr:'rgba(255,255,255,.3)'}`,background:t===true?C.gr:'rgba(0,0,0,.5)',color:'#fff',cursor:'pointer'}}><TU size={10}/></button>
+                  <button onClick={e=>{e.stopPropagation();setT(i,false);}} style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center',padding:'3px 0',borderRadius:2,border:`1px solid ${t===false?C.rd:'rgba(255,255,255,.3)'}`,background:t===false?C.rd:'rgba(0,0,0,.5)',color:'#fff',cursor:'pointer'}}><TD size={10}/></button>
+                </div>}
+              </div>;
+            })}
+          </div>
+          <div style={{padding:'8px 0 2px',fontSize:11,color:C.tm,lineHeight:1.5}}>
+            Feedback saved to <code style={{fontSize:10,background:C.surH,padding:'1px 4px',borderRadius:3}}>post_curation_signals</code>. Used to improve match scoring over time.
+          </div>
+        </div>
+      </div>
+      <div style={{padding:'11px 16px',borderTop:`1px solid ${C.bd}`,flexShrink:0}}>
+        <Btn ch={inL?<><XX size={11}/>Remove from shortlist</>:<><PL size={11}/>Add to shortlist</>} full v={inL?'secondary':'primary'} onClick={onTog}/>
+      </div>
+    </div>
+  </div>;
+};
+
+// ─── MODE SCREEN ─────────────────────────────────────────────
+// Illustration: AI brief — floating document with sparkle rays and result rows
+const IlluBrief=()=>(
+  <svg viewBox="0 0 280 160" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:'100%',height:'100%'}}>
+    <defs>
+      <linearGradient id="bgBrief" x1="0" y1="0" x2="280" y2="160" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#FAF5FF"/>
+        <stop offset="100%" stopColor="#F3EAFF"/>
+      </linearGradient>
+      <linearGradient id="docFill" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+        <stop offset="0%" stopColor="#fff"/>
+        <stop offset="100%" stopColor="#F8F0FF"/>
+      </linearGradient>
+      <linearGradient id="rowGrad" x1="0" y1="0" x2="1" y2="0" gradientUnits="objectBoundingBox">
+        <stop offset="0%" stopColor="#C855FF" stopOpacity="0.12"/>
+        <stop offset="100%" stopColor="#C855FF" stopOpacity="0.04"/>
+      </linearGradient>
+      <filter id="softShadow" x="-10%" y="-10%" width="120%" height="130%">
+        <feDropShadow dx="0" dy="3" stdDeviation="6" floodColor="#C855FF" floodOpacity="0.12"/>
+      </filter>
+      <filter id="cardShadow" x="-5%" y="-5%" width="115%" height="125%">
+        <feDropShadow dx="0" dy="2" stdDeviation="4" floodColor="#7B2FBE" floodOpacity="0.1"/>
+      </filter>
+    </defs>
+    <rect width="280" height="160" fill="url(#bgBrief)" rx="0"/>
+    {/* Soft background blobs */}
+    <ellipse cx="60" cy="50" rx="55" ry="40" fill="#C855FF" fillOpacity="0.06"/>
+    <ellipse cx="230" cy="110" rx="45" ry="35" fill="#9B1FD4" fillOpacity="0.05"/>
+    {/* Document card */}
+    <rect x="28" y="18" width="90" height="118" rx="9" fill="url(#docFill)" filter="url(#softShadow)" stroke="#E8D5FF" strokeWidth="1"/>
+    {/* Doc header bar */}
+    <rect x="28" y="18" width="90" height="22" rx="9" fill="#C855FF" fillOpacity="0.08"/>
+    <rect x="28" y="30" width="90" height="10" rx="0" fill="#C855FF" fillOpacity="0.08"/>
+    <circle cx="39" cy="29" r="3.5" fill="#C855FF" fillOpacity="0.35"/>
+    <circle cx="50" cy="29" r="3.5" fill="#C855FF" fillOpacity="0.2"/>
+    <circle cx="61" cy="29" r="3.5" fill="#C855FF" fillOpacity="0.12"/>
+    {/* Content lines */}
+    <rect x="38" y="50" width="52" height="3" rx="1.5" fill="#C855FF" fillOpacity="0.4"/>
+    <rect x="38" y="57" width="62" height="2.5" rx="1.2" fill="#C855FF" fillOpacity="0.18"/>
+    <rect x="38" y="63" width="55" height="2.5" rx="1.2" fill="#C855FF" fillOpacity="0.14"/>
+    <rect x="38" y="69" width="58" height="2.5" rx="1.2" fill="#C855FF" fillOpacity="0.14"/>
+    {/* Attribute chips */}
+    <rect x="38" y="80" width="28" height="9" rx="4.5" fill="#C855FF" fillOpacity="0.14" stroke="#C855FF" strokeOpacity="0.3" strokeWidth="0.75"/>
+    <rect x="70" y="80" width="22" height="9" rx="4.5" fill="#C855FF" fillOpacity="0.1" stroke="#C855FF" strokeOpacity="0.22" strokeWidth="0.75"/>
+    <rect x="38" y="93" width="32" height="9" rx="4.5" fill="#C855FF" fillOpacity="0.1" stroke="#C855FF" strokeOpacity="0.2" strokeWidth="0.75"/>
+    <rect x="74" y="93" width="20" height="9" rx="4.5" fill="#C855FF" fillOpacity="0.07" stroke="#C855FF" strokeOpacity="0.15" strokeWidth="0.75"/>
+    <rect x="38" y="106" width="25" height="9" rx="4.5" fill="#C855FF" fillOpacity="0.07" stroke="#C855FF" strokeOpacity="0.15" strokeWidth="0.75"/>
+    <rect x="67" y="106" width="18" height="9" rx="4.5" fill="#C855FF" fillOpacity="0.05" stroke="#C855FF" strokeOpacity="0.12" strokeWidth="0.75"/>
+    {/* Sparkle star */}
+    <path d="M140 36 L141.8 30.5 L143.6 36 L149 38 L143.6 40 L141.8 45.5 L140 40 L134.5 38Z" fill="#C855FF" fillOpacity="0.7"/>
+    <path d="M158 110 L159 107 L160 110 L163 111 L160 112 L159 115 L158 112 L155 111Z" fill="#C855FF" fillOpacity="0.35"/>
+    {/* Arrow connector */}
+    <path d="M124 88 Q135 88 142 88" stroke="#C855FF" strokeOpacity="0.4" strokeWidth="1.5" strokeDasharray="3 2.5" strokeLinecap="round"/>
+    <polygon points="141,85.5 147,88 141,90.5" fill="#C855FF" fillOpacity="0.45"/>
+    {/* Result rows */}
+    {[0,1,2].map(i=>(
+      <g key={i}>
+        <rect x="151" y={60+i*28} width="105" height="22" rx="6" fill="white" filter="url(#cardShadow)" stroke="#EDD5FF" strokeWidth="0.75"/>
+        <circle cx="163" cy={71+i*28} r="6" fill="#C855FF" fillOpacity={0.22-i*0.04}/>
+        <rect x="173" y={67+i*28} width="38" height="3" rx="1.5" fill="#C855FF" fillOpacity={0.3-i*0.05}/>
+        <rect x="173" y={73+i*28} width="26" height="2.5" rx="1" fill="#C855FF" fillOpacity={0.18-i*0.04}/>
+        <rect x="228" y={68+i*28} width="22" height="6" rx="3" fill={i===0?"#22C55E":i===1?"#C855FF":"#F59E0B"} fillOpacity={i===0?0.2:0.18}/>
+        <rect x="228" y={68+i*28} width="22" height="6" rx="3" stroke={i===0?"#22C55E":i===1?"#C855FF":"#F59E0B"} strokeOpacity="0.35" strokeWidth="0.5" fill="none"/>
+      </g>
+    ))}
+    {/* Decorative dots */}
+    <circle cx="22" cy="130" r="3" fill="#C855FF" fillOpacity="0.15"/>
+    <circle cx="258" cy="25" r="2.5" fill="#C855FF" fillOpacity="0.2"/>
+    <circle cx="145" cy="145" r="2" fill="#9B1FD4" fillOpacity="0.18"/>
+    <circle cx="268" cy="140" r="1.5" fill="#C855FF" fillOpacity="0.15"/>
+  </svg>
+);
+
+const IlluManual=()=>(
+  <svg viewBox="0 0 280 160" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:'100%',height:'100%'}}>
+    <defs>
+      <linearGradient id="bgManual" x1="0" y1="0" x2="280" y2="160" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#EEF3FF"/>
+        <stop offset="100%" stopColor="#E8F0FF"/>
+      </linearGradient>
+      <filter id="srchShadow" x="-5%" y="-10%" width="115%" height="140%">
+        <feDropShadow dx="0" dy="2" stdDeviation="5" floodColor="#4A7CFF" floodOpacity="0.12"/>
+      </filter>
+      <filter id="tileShadow" x="-5%" y="-5%" width="120%" height="130%">
+        <feDropShadow dx="0" dy="2" stdDeviation="4" floodColor="#2952CC" floodOpacity="0.09"/>
+      </filter>
+    </defs>
+    <rect width="280" height="160" fill="url(#bgManual)" rx="0"/>
+    {/* Background blobs */}
+    <ellipse cx="55" cy="80" rx="50" ry="45" fill="#4A7CFF" fillOpacity="0.06"/>
+    <ellipse cx="235" cy="50" rx="42" ry="32" fill="#2952CC" fillOpacity="0.05"/>
+    <ellipse cx="200" cy="140" rx="38" ry="25" fill="#4A7CFF" fillOpacity="0.05"/>
+    {/* Search bar */}
+    <rect x="24" y="16" width="232" height="26" rx="7" fill="white" filter="url(#srchShadow)" stroke="#C8D8FF" strokeWidth="0.75"/>
+    <circle cx="38" cy="29" r="6.5" stroke="#4A7CFF" strokeWidth="1.5" strokeOpacity="0.6" fill="none"/>
+    <line x1="43" y1="34" x2="47" y2="38" stroke="#4A7CFF" strokeWidth="2" strokeLinecap="round" strokeOpacity="0.6"/>
+    <rect x="52" y="25.5" width="1.5" height="7" rx="0.75" fill="#4A7CFF" fillOpacity="0.5"/>
+    <rect x="56" y="27" width="55" height="4" rx="2" fill="#4A7CFF" fillOpacity="0.12"/>
+    {/* Active filter chips */}
+    <rect x="120" y="23" width="32" height="12" rx="6" fill="#4A7CFF" fillOpacity="0.15" stroke="#4A7CFF" strokeOpacity="0.3" strokeWidth="0.75"/>
+    <rect x="156" y="23" width="26" height="12" rx="6" fill="#4A7CFF" fillOpacity="0.1" stroke="#4A7CFF" strokeOpacity="0.22" strokeWidth="0.75"/>
+    <rect x="186" y="23" width="22" height="12" rx="6" fill="#4A7CFF" fillOpacity="0.08" stroke="#4A7CFF" strokeOpacity="0.18" strokeWidth="0.75"/>
+    {/* Filter panel */}
+    <rect x="24" y="52" width="66" height="98" rx="7" fill="white" filter="url(#tileShadow)" stroke="#C8D8FF" strokeWidth="0.75"/>
+    <rect x="32" y="60" width="36" height="3" rx="1.5" fill="#4A7CFF" fillOpacity="0.45"/>
+    {/* Sliders */}
+    {[72,84,96].map((y,i)=>(
+      <g key={i}>
+        <rect x="32" y={y} width="48" height="2" rx="1" fill="#4A7CFF" fillOpacity="0.15"/>
+        <rect x="32" y={y} width={[30,38,20][i]} height="2" rx="1" fill="#4A7CFF" fillOpacity="0.55"/>
+        <circle cx={32+[30,38,20][i]} cy={y+1} r="4" fill="#4A7CFF" fillOpacity="0.85"/>
+      </g>
+    ))}
+    <rect x="32" y="108" width="22" height="8" rx="4" fill="#4A7CFF" fillOpacity="0.12" stroke="#4A7CFF" strokeOpacity="0.25" strokeWidth="0.5"/>
+    <rect x="57" y="108" width="16" height="8" rx="4" fill="#4A7CFF" fillOpacity="0.08" stroke="#4A7CFF" strokeOpacity="0.18" strokeWidth="0.5"/>
+    <rect x="32" y="120" width="28" height="8" rx="4" fill="#4A7CFF" fillOpacity="0.08" stroke="#4A7CFF" strokeOpacity="0.15" strokeWidth="0.5"/>
+    {/* Creator tile grid 2x2 */}
+    {[[98,52],[167,52],[98,110],[167,110]].map(([x,y],i)=>(
+      <g key={i}>
+        <rect x={x} y={y} width="62" height="52" rx="7" fill="white" filter="url(#tileShadow)" stroke="#C8D8FF" strokeWidth="0.75"/>
+        {/* Image area */}
+        <rect x={x+6} y={y+7} width="22" height="22" rx="4" fill="#4A7CFF" fillOpacity={0.1-i*0.015}/>
+        <circle cx={x+17} cy={y+18} r="7" fill="#4A7CFF" fillOpacity={0.22-i*0.03}/>
+        {/* Thumb strips */}
+        <rect x={x+31} y={y+7} width="25" height="9" rx="2.5" fill="#4A7CFF" fillOpacity={0.1-i*0.01}/>
+        <rect x={x+31} y={y+19} width="25" height="9" rx="2.5" fill="#4A7CFF" fillOpacity={0.07-i*0.01}/>
+        {/* Name + sub line */}
+        <rect x={x+6} y={y+34} width="30" height="3" rx="1.5" fill="#4A7CFF" fillOpacity={0.3-i*0.04}/>
+        <rect x={x+6} y={y+40} width="20" height="2.5" rx="1" fill="#4A7CFF" fillOpacity={0.18-i*0.03}/>
+        {/* Add button */}
+        <rect x={x+37} y={y+38} width="19" height="8" rx="4" fill="#4A7CFF" fillOpacity={i===0?0.18:0.1} stroke="#4A7CFF" strokeOpacity={i===0?0.35:0.2} strokeWidth="0.5"/>
+      </g>
+    ))}
+    {/* Decorative dots */}
+    <circle cx="260" cy="148" r="3" fill="#4A7CFF" fillOpacity="0.15"/>
+    <circle cx="18" cy="145" r="2.5" fill="#4A7CFF" fillOpacity="0.18"/>
+    <circle cx="92" cy="40" r="2" fill="#2952CC" fillOpacity="0.2"/>
+    <circle cx="265" cy="80" r="2" fill="#4A7CFF" fillOpacity="0.15"/>
+  </svg>
+);
+const ModeScreen=({onSel})=>{
+  const stats=[];
+  const cards=[
+    {m:'brief',tag:'Recommended',title:'Recommendations via brief',desc:'Paste a Salesforce URL. Atlas reads the brief, detects all campaign attributes, and returns a scored, tiered creator list.',steps:['Parse Salesforce brief','Review detected attributes','Get scored results'],cta:'Get AI recommendations',grad:'#FFFFFF',accent:'#C855FF',accentDim:'rgba(200,85,255,.08)',border:'#EDD5FF',hoverBorder:'#C855FF',ill:<IlluBrief/>},
+    {m:'manual',tag:'Advanced',title:'Manual search & filter',desc:'Filter the full creator network by platform, followers, ER, location, ethnicity, language, niche and lifestyle signals.',steps:['Set filters','Browse 41K+ creators','Shortlist creators'],cta:'Open search & filters',grad:'#FFFFFF',accent:'#4A7CFF',accentDim:'rgba(74,124,255,.08)',border:'#C8D8FF',hoverBorder:'#4A7CFF',ill:<IlluManual/>},
+  ];
+  return <div style={{flex:1,overflowY:'auto',padding:'26px 28px'}} className="fade">
+    <div style={{marginBottom:18}}>
+      <h1 style={{fontSize:18,fontWeight:700,letterSpacing:'-0.4px',marginBottom:3}}>Creator search</h1>
+      <p style={{fontSize:12.5,color:C.ts}}>Find and match creators for your campaign brief.</p>
+    </div>
+    {/* Mode cards */}
+    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14,maxWidth:620}}>
+      {cards.map(x=>(
+        <div key={x.m} onClick={()=>onSel(x.m)}
+          style={{background:x.grad,borderRadius:14,cursor:'pointer',transition:'all .18s',overflow:'hidden',border:`1px solid ${x.border}`,display:'flex',flexDirection:'column'}}
+          onMouseEnter={e=>{e.currentTarget.style.borderColor=x.hoverBorder;e.currentTarget.style.boxShadow=`0 8px 32px ${x.accentDim}`;e.currentTarget.style.transform='translateY(-2px)';}}
+          onMouseLeave={e=>{e.currentTarget.style.borderColor=x.border;e.currentTarget.style.boxShadow='none';e.currentTarget.style.transform='translateY(0)';}}>
+          {/* Illustration area */}
+          <div style={{height:140,position:'relative',overflow:'hidden'}}>
+            {x.ill}
+            {/* Tag badge */}
+            <div style={{position:'absolute',top:12,right:12,fontSize:10,fontWeight:600,padding:'3px 9px',borderRadius:C.rp,background:x.accentDim,color:x.accent,border:`1px solid ${x.border}`,backdropFilter:'blur(4px)'}}>
+              {x.tag}
+            </div>
+          </div>
+          {/* Content */}
+          <div style={{padding:'18px 20px 20px',flex:1,display:'flex',flexDirection:'column'}}>
+            <div style={{fontSize:14,fontWeight:700,color:C.tx,marginBottom:6,letterSpacing:'-0.3px'}}>{x.title}</div>
+            <div style={{fontSize:12,color:C.ts,lineHeight:1.65,marginBottom:16,flex:1}}>{x.desc}</div>
+            <div style={{display:'flex',flexDirection:'column',gap:6,marginBottom:18}}>
+              {x.steps.map((s,i)=>(
+                <div key={i} style={{display:'flex',alignItems:'center',gap:8,fontSize:11.5,color:C.ts}}>
+                  <div style={{width:17,height:17,borderRadius:'50%',background:x.accentDim,border:`1px solid ${x.border}`,color:x.accent,fontSize:9,fontWeight:700,display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>{i+1}</div>
+                  {s}
+                </div>
+              ))}
+            </div>
+            <div style={{display:'inline-flex',alignItems:'center',gap:5,fontSize:12.5,fontWeight:600,color:x.accent}}>
+              {x.cta}
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>;
+};
+
+// ─── BRIEF INPUT ─────────────────────────────────────────────
+const BriefInput=({onNext})=>{
+  const [mode,setMode]=useState('sfdc');
+  const [url,setUrl]=useState('');
+  const [fileLoaded,setFileLoaded]=useState(false);
+  const [loading,setLoading]=useState(false);
+  const submit=()=>{if(!url&&!fileLoaded)return;setLoading(true);setTimeout(()=>{setLoading(false);onNext();},1300);};
+  return <div style={{flex:1,overflowY:'auto',padding:'26px 28px'}} className="fade">
+    <h1 style={{fontSize:18,fontWeight:700,marginBottom:3}}>Recommendations via brief</h1>
+    <p style={{fontSize:12.5,color:C.ts,marginBottom:20}}>Upload your campaign requirements. Atlas will parse and surface matched creators.</p>
+    <div style={{maxWidth:520,background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rl,padding:'20px'}}>
+      <div style={{display:'flex',border:`1px solid ${C.bd}`,borderRadius:C.r,overflow:'hidden',marginBottom:18,width:'fit-content'}}>
+        {[['sfdc','Salesforce URL'],['pdf','Upload PDF']].map(([m,l])=><div key={m} onClick={()=>setMode(m)} style={{padding:'6px 14px',fontSize:12,fontWeight:mode===m?600:400,background:mode===m?C.br:'transparent',color:mode===m?'#fff':C.ts,cursor:'pointer',transition:'all .12s'}}>{l}</div>)}
+      </div>
+      {mode==='sfdc'&&<>
+        <div style={{fontSize:11,fontWeight:600,color:C.ts,marginBottom:6,textTransform:'uppercase',letterSpacing:'0.5px'}}>Campaign request URL</div>
+        <div style={{background:C.surH,border:`1px solid ${url?C.br:C.bd}`,borderRadius:C.r,padding:'8px 11px',display:'flex',gap:6,alignItems:'center',marginBottom:10,transition:'border-color .15s'}}>
+          <LI size={13} color={url?C.br:C.tm}/>
+          <input value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://hashtagpaid.lightning.force.com/lightning/r/..." style={{background:'transparent',border:'none',outline:'none',color:C.tx,fontSize:12.5,flex:1}}/>
+          {url&&<CK size={12} color={C.gr}/>}
+        </div>
+        <div style={{background:C.surH,borderRadius:C.r,padding:'10px 12px',fontSize:11,color:C.ts,lineHeight:1.6}}>
+          <div style={{fontWeight:600,color:C.tx,marginBottom:5}}>Fields Atlas reads:</div>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'2px 12px'}}>
+            {['Creator gender & age','Location & market','Follower range','Content categories','Posting language','Audience % targets','Ethnicity requirements','Brand collab history','Campaign start date','Exclusivity window','Qualifiers (kids, pets…)','Compensation type'].map(f=>(
+              <div key={f} style={{display:'flex',alignItems:'center',gap:5,fontSize:10.5,color:C.ts}}>
+                <div style={{width:3,height:3,borderRadius:'50%',background:C.br,flexShrink:0}}/>{f}
+              </div>
+            ))}
+          </div>
+        </div>
+      </>}
+      {mode==='pdf'&&<>
+        <div style={{fontSize:11,fontWeight:600,color:C.ts,marginBottom:6,textTransform:'uppercase',letterSpacing:'0.5px'}}>Upload brief PDF</div>
+        <div onClick={()=>{setFileLoaded(true);setUrl('brief.pdf');}} style={{border:`1.5px dashed ${fileLoaded?C.gr:C.bdH}`,borderRadius:C.r,padding:'20px',textAlign:'center',background:fileLoaded?C.grD:'#FAFAFA',cursor:'pointer',transition:'all .18s',marginBottom:12}}>
+          {fileLoaded?<div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:7,color:C.grT,fontSize:12.5,fontWeight:500}}><CK size={13}/>Hersheys_Social_Influence_Immersion_Day.pdf</div>:<><UP size={16} color={C.tm} style={{margin:'0 auto 7px'}}/><div style={{fontSize:12.5,color:C.ts}}>Drop PDF or click to upload</div></>}
+        </div>
+      </>}
+      <div style={{marginTop:16,display:'flex',gap:9,alignItems:'center'}}>
+        <Btn ch={loading?'Parsing brief…':<><ZP size={12}/>Parse & continue</>} onClick={submit} dis={!url&&!fileLoaded}/>
+        {loading&&<div style={{fontSize:11.5,color:C.tm}}>Reading Salesforce fields…</div>}
+      </div>
+    </div>
+  </div>;
+};
+
+// ─── TOKENS REVIEW ───────────────────────────────────────────
+const TokensReview=({onRun})=>{
+  const [pt,setPt]=useState([{id:1,k:'Gender',v:'Female'},{id:2,k:'Age',v:'25–34'},{id:3,k:'Location',v:'Ontario, Canada'},{id:4,k:'Ethnicity',v:'East Asian, South Asian'},{id:5,k:'Posting language',v:'English, French'},{id:6,k:'IG followers',v:'50K–300K'},{id:7,k:'Engagement rate',v:'≥ 3.5%'},{id:8,k:'Categories',v:'Lifestyle, Beauty & Makeup'},{id:9,k:'Brand collabs',v:'Beauty brands preferred'}]);
+  const [et,setEt]=useState([{id:10,k:'Has pets',v:'Cat or dog'},{id:11,k:'Has children',v:'Any age'},{id:12,k:'Content quality',v:'Lifestyle / polished UGC'}]);
+  const [addTxt,setAddTxt]=useState('');const [addSec,setAddSec]=useState('pt');
+  const [editId,setEditId]=useState(null);const [editV,setEditV]=useState('');
+  const rem=(id,sec)=>{if(sec==='pt')setPt(t=>t.filter(x=>x.id!==id));else setEt(t=>t.filter(x=>x.id!==id));};
+  const startEdit=(tok)=>{setEditId(tok.id);setEditV(tok.v);};
+  const saveEdit=(sec)=>{const u=t=>t.map(x=>x.id===editId?{...x,v:editV}:x);if(sec==='pt')setPt(u);else setEt(u);setEditId(null);};
+  const addTok=()=>{if(!addTxt.trim())return;const t={id:Date.now(),k:addTxt,v:''};if(addSec==='pt')setPt(p=>[...p,t]);else setEt(p=>[...p,t]);setAddTxt('');};
+  const TRow=({tok,sec})=><div style={{display:'flex',alignItems:'center',gap:7,padding:'6px 9px',background:editId===tok.id?C.brD:C.surH,borderRadius:C.r,marginBottom:4,border:`1px solid ${editId===tok.id?C.br:C.bd}`,transition:'all .12s'}}>
+    <div style={{width:110,flexShrink:0,fontSize:11,fontWeight:600,color:C.ts}}>{tok.k}</div>
+    {editId===tok.id?(
+      <div style={{flex:1,display:'flex',gap:5,alignItems:'center'}}>
+        <input autoFocus value={editV} onChange={e=>setEditV(e.target.value)} onKeyDown={e=>e.key==='Enter'&&saveEdit(sec)} style={{flex:1,background:'#fff',border:`1px solid ${C.br}`,borderRadius:C.rs,padding:'4px 8px',fontSize:12,outline:'none',color:C.tx}}/>
+        <button onClick={()=>saveEdit(sec)} style={{background:C.br,color:'#fff',border:'none',borderRadius:C.rs,padding:'4px 9px',fontSize:11,cursor:'pointer',fontWeight:500}}>Save</button>
+        <button onClick={()=>setEditId(null)} style={{background:'transparent',border:'none',color:C.tm,cursor:'pointer',padding:'2px',display:'flex'}}><XX size={11}/></button>
+      </div>
+    ):(
+      <><div style={{flex:1,fontSize:12,color:C.tx}}>{tok.v||<span style={{color:C.tm}}>—</span>}</div>
+      <div style={{display:'flex',gap:3}}>
+        <button onClick={()=>startEdit(tok)} style={{background:'transparent',border:'none',color:C.tm,cursor:'pointer',padding:3,display:'flex'}}><PN size={11}/></button>
+        <button onClick={()=>rem(tok.id,sec)} style={{background:'transparent',border:'none',color:C.tm,cursor:'pointer',padding:3,display:'flex'}}><XX size={11}/></button>
+      </div></>
+    )}
+  </div>;
+  return <div style={{flex:1,overflowY:'auto',padding:'26px 28px'}} className="fade">
+    <h1 style={{fontSize:18,fontWeight:700,marginBottom:3}}>Review detected attributes</h1>
+    <p style={{fontSize:12.5,color:C.ts,marginBottom:7}}>Atlas detected these attributes from the Salesforce form. Verify before running — edit, delete or add anything missing.</p>
+    <div style={{display:'flex',alignItems:'center',gap:7,marginBottom:16,padding:'7px 11px',background:C.grD,border:`1px solid ${C.gr}22`,borderRadius:C.r}}>
+      <CK size={12} color={C.gr}/><span style={{fontSize:12,color:C.grT}}>Parsed from: <strong>Hershey&apos;s Social Influence Immersion Day — Salesforce</strong></span>
+    </div>
+    <div style={{maxWidth:600}}>
+      {[{label:'Will match from platform data',sub:'Exists in BigQuery + Typeform data',tokens:pt,sec:'pt',dot:C.gr,bdg:{co:C.grT,bg:C.grD}},
+        {label:'Will need content enrichment',sub:'Atlas will scan posts, captions and audio',tokens:et,sec:'et',dot:C.am,bdg:{co:C.amT,bg:C.amD}}
+      ].map(({label,sub,tokens,sec,dot,bdg})=>(
+        <div key={sec} style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rl,padding:'16px',marginBottom:10}}>
+          <div style={{display:'flex',alignItems:'flex-start',gap:8,marginBottom:12}}>
+            <div style={{width:7,height:7,borderRadius:'50%',background:dot,flexShrink:0,marginTop:4}}/>
+            <div style={{flex:1}}><div style={{fontSize:12.5,fontWeight:600,color:C.tx,marginBottom:2}}>{label}</div><div style={{fontSize:11.5,color:C.tm}}>{sub}</div></div>
+            <Bdg l={`${tokens.length} attributes`} co={bdg.co} bg={bdg.bg} sm/>
+          </div>
+          {tokens.map(t=><TRow key={t.id} tok={t} sec={sec}/>)}
+        </div>
+      ))}
+      <div style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rl,padding:'14px',marginBottom:18}}>
+        <div style={{fontSize:10.5,fontWeight:600,color:C.ts,marginBottom:8,textTransform:'uppercase',letterSpacing:'0.5px'}}>Add missing attribute</div>
+        <div style={{display:'flex',gap:7,alignItems:'center'}}>
+          <input value={addTxt} onChange={e=>setAddTxt(e.target.value)} onKeyDown={e=>e.key==='Enter'&&addTok()} placeholder="e.g. Creators that own a Nissan car" style={{flex:1,background:C.surH,border:`1px solid ${C.bd}`,borderRadius:C.r,padding:'7px 11px',fontSize:12.5,outline:'none',color:C.tx}}/>
+          <select value={addSec} onChange={e=>setAddSec(e.target.value)} style={{background:C.surH,border:`1px solid ${C.bd}`,borderRadius:C.r,padding:'7px 9px',fontSize:12,color:C.tx,outline:'none',cursor:'pointer'}}>
+            <option value="pt">Platform data</option><option value="et">Content enrichment</option>
+          </select>
+          <Btn ch={<><PL size={11}/>Add</>} sm onClick={addTok} dis={!addTxt.trim()}/>
+        </div>
+      </div>
+      <div style={{display:'flex',gap:9,alignItems:'center'}}>
+        <Btn ch={<><ZP size={12}/>Confirm & run search</>} onClick={onRun}/>
+        <div style={{fontSize:11.5,color:C.tm}}>Searching {pt.length+et.length} attributes across 41,500+ creators</div>
+      </div>
+    </div>
+  </div>;
+};
+
+// ─── LOADING ─────────────────────────────────────────────────
+const LoadingScreen=({onDone})=>{
+  const [prog,setProg]=useState(0);
+  const steps=['Querying BigQuery creator data…','Matching quantitative attributes…','Cross-referencing Typeform signals…','Scoring and ranking creators…'];
+  useEffect(()=>{const iv=setInterval(()=>setProg(p=>{if(p>=100){clearInterval(iv);setTimeout(onDone,200);return 100;}return p+2;}),40);return()=>clearInterval(iv);},[]);
+  return <div style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center',flexDirection:'column',gap:16,padding:40}} className="fade">
+    <div style={{width:40,height:40,borderRadius:11,background:C.brD,display:'flex',alignItems:'center',justifyContent:'center',color:C.br}}><SK size={18}/></div>
+    <div style={{textAlign:'center'}}>
+      <div style={{fontSize:15,fontWeight:600,marginBottom:3}}>Running recommendations…</div>
+      <div style={{fontSize:12.5,color:C.ts,marginBottom:16}}>Parsing attributes · matching creators · scoring</div>
+      <div style={{width:260,height:3,background:C.bd,borderRadius:3,overflow:'hidden',margin:'0 auto'}}>
+        <div style={{width:`${prog}%`,height:'100%',background:C.br,borderRadius:3,transition:'width .06s'}}/>
+      </div>
+      <div style={{fontSize:11.5,color:C.tm,marginTop:5}}>{prog}%</div>
+    </div>
+    <div style={{display:'flex',flexDirection:'column',gap:5}}>
+      {steps.map((s,i)=><div key={i} style={{display:'flex',alignItems:'center',gap:6,fontSize:12,color:prog>(i+1)*25?C.gr:C.tm,transition:'color .3s'}}>
+        {prog>(i+1)*25?<CK size={11}/>:<div style={{width:11,height:11,borderRadius:'50%',border:`1.5px solid ${C.bd}`,flexShrink:0}}/>}{s}
+      </div>)}
+    </div>
+  </div>;
+};
+
+// ─── RESULTS TABLE ───────────────────────────────────────────
+const ResultsTable=()=>{
+  const [sl,setSl]=useState([1,2,3,6,12]);
+  const [removed,setRemoved]=useState([]);
+  const [drawer,setDrawer]=useState(null);
+  const [selected,setSelected]=useState([]);
+  const [viewMode,setViewMode]=useState('table');
+  const [thumbs,setThumbs]=useState({});
+  const [enrichDone,setEnrichDone]=useState(false);
+  const [enrichLoading,setEnrichLoading]=useState(false);
+  const [enrichProg,setEnrichProg]=useState(0);
+
+  const toggle=(id)=>setSl(p=>p.includes(id)?p.filter(x=>x!==id):[...p,id]);
+  const remove=(id)=>{setRemoved(p=>[...p,id]);setSl(p=>p.filter(x=>x!==id));setSelected(p=>p.filter(x=>x!==id));};
+  const selTog=(id)=>setSelected(p=>p.includes(id)?p.filter(x=>x!==id):[...p,id]);
+  const setThumb=(k,v)=>setThumbs(p=>({...p,[k]:p[k]===v?null:v}));
+
+  const runEnrich=()=>{
+    setEnrichLoading(true);setEnrichProg(0);
+    const iv=setInterval(()=>setEnrichProg(p=>{if(p>=100){clearInterval(iv);setEnrichLoading(false);setEnrichDone(true);return 100;}return p+2;}),50);
+  };
+
+  const sorted=CREATORS.filter(c=>!removed.includes(c.id)).sort((a,b)=>b.match-a.match);
+  const t1=sorted.filter(c=>c.match>=85);
+  const t2=sorted.filter(c=>c.match>=70&&c.match<85);
+  const t3=sorted.filter(c=>c.match<70);
+  const allSel=sorted.length>0&&sorted.every(c=>selected.includes(c.id));
+
+  const COL='32px 192px 68px 58px 70px 1fr 1fr 108px';
+
+  if(enrichLoading) return <div style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center',flexDirection:'column',gap:16,padding:40}} className="fade">
+    <div style={{width:40,height:40,borderRadius:11,background:C.blD,display:'flex',alignItems:'center',justifyContent:'center',color:C.bl}}><ZP size={18}/></div>
+    <div style={{textAlign:'center'}}>
+      <div style={{fontSize:15,fontWeight:600,marginBottom:3}}>Running content enrichment…</div>
+      <div style={{fontSize:12.5,color:C.ts,marginBottom:16}}>Scanning posts, captions and audio for missing attributes</div>
+      <div style={{width:260,height:3,background:C.bd,borderRadius:3,overflow:'hidden',margin:'0 auto'}}>
+        <div style={{width:`${enrichProg}%`,height:'100%',background:C.bl,borderRadius:3,transition:'width .06s'}}/>
+      </div>
+      <div style={{fontSize:11.5,color:C.tm,marginTop:5}}>{enrichProg}%</div>
+    </div>
+    <div style={{display:'flex',flexDirection:'column',gap:5}}>
+      {['Scanning post images and video frames…','Analysing captions and hashtags…','Processing audio transcripts…','Updating match scores…'].map((s,i)=><div key={i} style={{display:'flex',alignItems:'center',gap:6,fontSize:12,color:enrichProg>(i+1)*25?C.gr:C.tm,transition:'color .3s'}}>
+        {enrichProg>(i+1)*25?<CK size={11}/>:<div style={{width:11,height:11,borderRadius:'50%',border:`1.5px solid ${C.bd}`,flexShrink:0}}/>}{s}
+      </div>)}
+    </div>
+  </div>;
+
+  const TH=({label,count,color,note})=><div style={{display:'flex',alignItems:'center',gap:7,padding:'4px 13px',background:C.surH,borderBottom:`1px solid ${C.bd}`}}>
+    <div style={{width:6,height:6,borderRadius:'50%',background:color,flexShrink:0}}/>
+    <span style={{fontSize:10.5,fontWeight:600,color:C.tx}}>{label}</span>
+    <span style={{fontSize:10.5,color:C.tm}}>{count} creators · {note}</span>
+  </div>;
+
+  const Row=({c})=>{
+    const inL=sl.includes(c.id),sel=selected.includes(c.id);
+    const bg=sel?'#F5F0FF':inL?'#FCF8FF':'#fff';
+    return <div style={{background:bg,borderBottom:`1px solid ${C.bd}`,transition:'background .1s'}} onMouseEnter={e=>!sel&&!inL&&(e.currentTarget.style.background=C.surHv)} onMouseLeave={e=>!sel&&!inL&&(e.currentTarget.style.background=bg)}>
+      <div style={{display:'grid',gridTemplateColumns:COL,gap:7,padding:'8px 13px',alignItems:'center'}}>
+        <input type="checkbox" checked={sel} onChange={()=>selTog(c.id)} style={{width:13,height:13,cursor:'pointer',accentColor:C.br}}/>
+        <div style={{display:'flex',gap:8,alignItems:'center',minWidth:0}}>
+          <Av av={c.av} color={c.avC} img={c.img} size={26}/>
+          <div style={{minWidth:0}}>
+            <div style={{fontSize:12,fontWeight:500,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{c.name}</div>
+            <div style={{fontSize:10.5,color:C.tm}}>{c.handle} · {c.loc.split(',')[0]}</div>
+          </div>
+        </div>
+        <div style={{fontSize:12,color:C.ts}}>{c.fol}</div>
+        <div style={{fontSize:12,color:C.ts}}>{c.er}</div>
+        <MP s={c.match}/>
+        <div style={{display:'flex',flexWrap:'wrap',gap:2}}>
+          {c.eth.map(e=><Bdg key={e} l={e} co={C.brT} bg={C.brD} sm/>)}
+          {c.lang.slice(0,2).map(l=><Bdg key={l} l={l} sm/>)}
+          {c.cats.slice(0,1).map(ct=><Bdg key={ct} l={ct} sm/>)}
+          {c.kids!=='None'&&<Bdg l="👶" sm/>}
+          {c.pets!=='None'&&<Bdg l="🐾" sm/>}
+          <Bdg l={c.gen} sm/><Bdg l={`Age ${c.age}`} sm/>
+        </div>
+        <div>
+          {c.miss.length>0?<div style={{display:'flex',flexWrap:'wrap',gap:2}}>{c.miss.map(m=><Bdg key={m} l={m} co={C.amT} bg={C.amD} sm/>)}</div>:
+            <span style={{fontSize:10.5,color:C.gr,fontWeight:500,display:'flex',alignItems:'center',gap:3}}><CK size={10}/>All matched</span>}
+        </div>
+        <div style={{display:'flex',gap:3}}>
+          <button onClick={()=>setDrawer(c)} style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'4px 7px',fontSize:10.5,color:C.ts,cursor:'pointer',display:'flex',alignItems:'center',gap:2,whiteSpace:'nowrap'}}><EY size={10}/>Vibe</button>
+          <button onClick={()=>toggle(c.id)} style={{background:inL?C.brD:'#fff',border:`1px solid ${inL?C.br:C.bd}`,borderRadius:C.rs,padding:'4px 7px',fontSize:10.5,color:inL?C.brT:C.ts,cursor:'pointer',display:'flex',alignItems:'center',gap:2,whiteSpace:'nowrap'}}>
+            {inL?<CK size={10}/>:<PL size={10}/>}{inL?'Added':'Add'}
+          </button>
+          <button onClick={()=>remove(c.id)} style={{background:'transparent',border:'none',padding:'4px',cursor:'pointer',display:'flex'}}><XX size={11} color={C.tm}/></button>
+        </div>
+      </div>
+      <div style={{padding:'0 12px 7px',background:bg}}>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(10,1fr)',gap:3}}>
+          {c.posts.map((pp,i)=><ThumbImg key={i} src={pp} cid={c.id} idx={i} thumbs={thumbs} onThumb={setThumb}/>)}
+        </div>
+      </div>
+    </div>;
+  };
+
+  const GridCard=({c})=>{
+    const inL=sl.includes(c.id),sel=selected.includes(c.id);
+    return <div style={{background:'#fff',border:`1.5px solid ${sel?C.br:inL?C.br+'60':C.bd}`,borderRadius:C.rl,overflow:'hidden'}}>
+      <div style={{position:'relative',padding:'8px 8px 4px 8px'}}>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,borderRadius:C.r,overflow:'hidden',marginBottom:8}}>
+          {c.posts.slice(0,2).map((pp,i)=><div key={i} style={{height:80,overflow:'hidden',background:C.surH}}><img src={pp} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}} onError={e=>e.target.parentNode.style.background='#E8E8F0'}/></div>)}
+        </div>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:8,borderRadius:C.r,overflow:'hidden'}}>
+          {c.posts.slice(2,6).map((pp,i)=><div key={i} style={{height:46,overflow:'hidden',background:C.surH}}><img src={pp} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}} onError={e=>e.target.parentNode.style.background='#E0E0EC'}/></div>)}
+        </div>
+        <input type="checkbox" checked={sel} onChange={()=>selTog(c.id)} style={{position:'absolute',top:13,left:13,width:13,height:13,cursor:'pointer',accentColor:C.br,zIndex:2}}/>
+        <div style={{position:'absolute',top:13,right:13,zIndex:2}}><MP s={c.match}/></div>
+      </div>
+      <div style={{padding:'9px 11px 11px'}}>
+        <div style={{display:'flex',gap:7,alignItems:'center',marginBottom:6}}>
+          <Av av={c.av} color={c.avC} img={c.img} size={24}/>
+          <div style={{minWidth:0}}>
+            <div style={{fontSize:12,fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{c.name}</div>
+            <div style={{fontSize:10.5,color:C.tm}}>{c.fol} · {c.er} · {c.loc.split(',')[0]}</div>
+          </div>
+        </div>
+        <div style={{display:'flex',flexWrap:'wrap',gap:3,marginBottom:8}}>
+          {c.eth.slice(0,1).map(e=><Bdg key={e} l={e} co={C.brT} bg={C.brD} sm/>)}
+          {c.lang.slice(0,2).map(l=><Bdg key={l} l={l} sm/>)}
+          {c.miss.length>0&&<Bdg l={`${c.miss.length} missing`} co={C.amT} bg={C.amD} sm/>}
+        </div>
+        <div style={{display:'flex',gap:4}}>
+          <button onClick={()=>setDrawer(c)} style={{flex:1,background:C.surH,border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'5px 0',fontSize:11,color:C.ts,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:3}}><EY size={10}/>Vibe</button>
+          <button onClick={()=>toggle(c.id)} style={{flex:1,background:inL?C.brD:C.surH,border:`1px solid ${inL?C.br:C.bd}`,borderRadius:C.rs,padding:'5px 0',fontSize:11,color:inL?C.brT:C.ts,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:3}}>
+            {inL?<CK size={10}/>:<PL size={10}/>}{inL?'Added':'Add'}
+          </button>
+        </div>
+      </div>
+    </div>;
+  };
+
+  return <div style={{display:'flex',flexDirection:'column',flex:1,overflow:'hidden'}}>
+    {/* Sub-header */}
+    <div style={{padding:'9px 16px',borderBottom:`1px solid ${C.bd}`,background:'#fff',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
+      <div>
+        <div style={{display:'flex',alignItems:'center',gap:6,marginBottom:4}}>
+          <div style={{fontSize:12.5,fontWeight:600,color:C.tx}}>Hershey&apos;s Social Influence Immersion Day</div>
+          <div style={{width:1,height:11,background:C.bd}}/>
+          <div style={{fontSize:11.5,color:C.tm}}>{sorted.length} results</div>
+        </div>
+        <div style={{display:'flex',gap:4,flexWrap:'wrap'}}>
+          {['Female','25–34','Ontario','East/South Asian','EN/FR','50K–300K','Lifestyle · Beauty'].map(f=><div key={f} style={{background:C.brD,color:C.brT,fontSize:10.5,fontWeight:500,padding:'1px 7px',borderRadius:C.rp}}>{f}</div>)}
+        </div>
+      </div>
+      <div style={{display:'flex',gap:5,alignItems:'center',flexShrink:0}}>
+        {selected.length>0&&<div style={{fontSize:11.5,color:C.ts,fontWeight:500}}>{selected.length} selected</div>}
+        {!enrichDone&&<Btn ch={<><ZP size={11}/>Run content enrichment</>} sm v="secondary" onClick={runEnrich}/>}
+        <Btn ch={<><DN size={11}/>Export{selected.length>0?` (${selected.length})`:' CSV'}</>} sm v="secondary"/>
+        <div style={{display:'flex',border:`1px solid ${C.bd}`,borderRadius:C.r,overflow:'hidden',marginLeft:2}}>
+          {[['table',<LS size={12}/>],['grid',<GR size={12}/>]].map(([v,i])=>(
+            <div key={v} onClick={()=>setViewMode(v)} style={{padding:'6px 9px',background:viewMode===v?C.brD:'#fff',cursor:'pointer',color:viewMode===v?C.brT:C.tm,display:'flex',alignItems:'center',transition:'all .12s'}}>{i}</div>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    {viewMode==='table'&&<>
+      <div style={{display:'grid',gridTemplateColumns:COL,gap:7,padding:'6px 13px',borderBottom:`1px solid ${C.bd}`,background:C.surH,flexShrink:0}}>
+        <input type="checkbox" checked={allSel} onChange={()=>setSelected(allSel?[]:sorted.map(c=>c.id))} style={{width:13,height:13,cursor:'pointer',accentColor:C.br}}/>
+        {['Creator','Followers','ER','Match','Profile match signals','Missing / unconfirmed','Actions'].map(h=><div key={h} style={{fontSize:9.5,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.4px'}}>{h}</div>)}
+      </div>
+      <div style={{flex:1,overflowY:'auto',background:'#fff'}}>
+        {t1.length>0&&<><TH label="Tier 1 — Strong match" count={t1.length} color={C.gr} note="85%+"/>{t1.map(c=><Row key={c.id} c={c}/>)}</>}
+        {t2.length>0&&<><TH label="Tier 2 — Good match" count={t2.length} color={C.am} note="70–84%"/>{t2.map(c=><Row key={c.id} c={c}/>)}</>}
+        {t3.length>0&&<><TH label="Tier 3 — Partial match" count={t3.length} color={C.rd} note="Below 70%"/>{t3.map(c=><Row key={c.id} c={c}/>)}</>}
+      </div>
+    </>}
+
+    {viewMode==='grid'&&<div style={{flex:1,overflowY:'auto',padding:14,background:C.bg}}>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:12}}>
+        {sorted.map(c=><GridCard key={c.id} c={c}/>)}
+      </div>
+    </div>}
+
+    {/* Static pagination — page 1 active, 2+3 decorative */}
+    <div style={{padding:'7px 16px',borderTop:`1px solid ${C.bd}`,background:'#fff',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
+      <div style={{fontSize:11.5,color:C.tm}}>Showing 1–20 of 2,340 creators</div>
+      <div style={{display:'flex',gap:3,alignItems:'center'}}>
+        <button disabled style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:C.tm,cursor:'not-allowed',opacity:.4}}>← Prev</button>
+        <button style={{background:C.br,border:`1px solid ${C.br}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:'#fff',cursor:'default',minWidth:30,fontWeight:600}}>1</button>
+        <button disabled style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:C.ts,cursor:'not-allowed',opacity:.5,minWidth:30}}>2</button>
+        <button disabled style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:C.ts,cursor:'not-allowed',opacity:.5,minWidth:30}}>3</button>
+        <span style={{fontSize:12,color:C.tm,padding:'0 4px'}}>…</span>
+        <button disabled style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:C.ts,cursor:'not-allowed',opacity:.5,minWidth:30}}>117</button>
+        <button disabled style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:C.tm,cursor:'not-allowed',opacity:.4}}>Next →</button>
+      </div>
+    </div>
+
+    {drawer&&<VibeDrawer c={drawer} inL={sl.includes(drawer.id)} onTog={()=>{toggle(drawer.id);setDrawer(null);}} onClose={()=>setDrawer(null)}/>}
+  </div>;
+};
+
+// ─── MANUAL SEARCH ───────────────────────────────────────────
+const ManualScreen=()=>{
+  const MFILT=[{l:'Platform',o:['All','Instagram','TikTok','YouTube','Snapchat','Multi']},{l:'Followers',o:['Any','10K–50K','50K–100K','100K–500K','500K+']},{l:'Eng. Rate',o:['Any','1–3%','3–5%','5–8%','8%+']},{l:'Location',o:['Any','Toronto, ON','Mississauga, ON','Brampton, ON','Vancouver, BC']},{l:'Ethnicity',o:['Any','East Asian','South Asian','Southeast Asian','Black / African Descent','Middle Eastern']},{l:'Language',o:['Any','English','French','Mandarin','Cantonese','Hindi','Korean','Punjabi','Tamil']},{l:'Content niche',o:['Any','Beauty & Skincare','Fitness & Health','Parenting & Family','Fashion','Lifestyle','Food & Cooking']},{l:'Has pets',o:['Any','Yes','No']},{l:'Has children',o:['Any','Yes','No']},{l:'Gender',o:['Any','Female','Male','Non-binary']},{l:'Age range',o:['Any','18–24','25–34','35–44','45+']}];
+  const [filt,setFilt]=useState({});
+  const [q,setQ]=useState('');
+  const [view,setView]=useState('table');
+  const [sl,setSl]=useState([]);
+  const [drawer,setDrawer]=useState(null);
+  const [selected,setSelected]=useState([]);
+  const [thumbs,setThumbs]=useState({});
+  const active=Object.values(filt).filter(v=>v&&v!=='Any'&&v!=='All').length;
+  const toggle=(id)=>setSl(p=>p.includes(id)?p.filter(x=>x!==id):[...p,id]);
+  const selT=(id)=>setSelected(p=>p.includes(id)?p.filter(x=>x!==id):[...p,id]);
+  const setThumb=(k,v)=>setThumbs(p=>({...p,[k]:p[k]===v?null:v}));
+
+  const filtered=CREATORS.filter(c=>{
+    if(q&&!c.name.toLowerCase().includes(q.toLowerCase())&&!c.handle.toLowerCase().includes(q.toLowerCase())&&!c.cats.some(ct=>ct.toLowerCase().includes(q.toLowerCase())))return false;
+    if(filt['Platform']&&filt['Platform']!=='All'&&c.plat!==filt['Platform'])return false;
+    if(filt['Ethnicity']&&filt['Ethnicity']!=='Any'&&!c.eth.includes(filt['Ethnicity']))return false;
+    if(filt['Language']&&filt['Language']!=='Any'&&!c.lang.includes(filt['Language']))return false;
+    if(filt['Has pets']&&filt['Has pets']==='Yes'&&c.pets==='None')return false;
+    if(filt['Has pets']&&filt['Has pets']==='No'&&c.pets!=='None')return false;
+    if(filt['Has children']&&filt['Has children']==='Yes'&&c.kids==='None')return false;
+    if(filt['Has children']&&filt['Has children']==='No'&&c.kids!=='None')return false;
+    if(filt['Gender']&&filt['Gender']!=='Any'&&c.gen!==filt['Gender'])return false;
+    if(filt['Location']&&filt['Location']!=='Any'&&c.loc!==filt['Location'])return false;
+    return true;
+  });
+  const COL_M='32px 192px 80px 58px 58px 1fr 100px';
+
+  return <div style={{display:'flex',flex:1,overflow:'hidden'}} className="fade">
+    <div style={{width:190,background:'#fff',borderRight:`1px solid ${C.bd}`,overflowY:'auto',flexShrink:0}}>
+      <div style={{padding:'10px 13px 8px',borderBottom:`1px solid ${C.bd}`,position:'sticky',top:0,background:'#fff',zIndex:1,display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+        <div style={{fontSize:11.5,fontWeight:600,color:C.tx,display:'flex',alignItems:'center',gap:5}}>
+          <SL size={11}/>Filters{active>0&&<span style={{background:C.br,color:'#fff',borderRadius:C.rp,fontSize:10,fontWeight:700,padding:'0px 5px'}}>{active}</span>}
+        </div>
+        {active>0&&<div onClick={()=>setFilt({})} style={{fontSize:11,color:C.br,cursor:'pointer',fontWeight:500}}>Clear</div>}
+      </div>
+      {MFILT.map(f=><div key={f.l} style={{padding:'7px 13px',borderBottom:`1px solid ${C.bd}`}}>
+        <div style={{fontSize:10,fontWeight:600,color:C.tm,marginBottom:4,textTransform:'uppercase',letterSpacing:'0.4px'}}>{f.l}</div>
+        <select value={filt[f.l]||f.o[0]} onChange={e=>setFilt(p=>({...p,[f.l]:e.target.value}))} style={{width:'100%',background:filt[f.l]&&filt[f.l]!=='Any'&&filt[f.l]!=='All'?C.brD:'#FAFAFA',border:`1px solid ${filt[f.l]&&filt[f.l]!=='Any'&&filt[f.l]!=='All'?C.br:C.bd}`,borderRadius:C.rs,padding:'5px 7px',color:C.tx,fontSize:11.5,outline:'none',appearance:'none',cursor:'pointer'}}>
+          {f.o.map(o=><option key={o}>{o}</option>)}
+        </select>
+      </div>)}
+    </div>
+    <div style={{flex:1,display:'flex',flexDirection:'column',overflow:'hidden'}}>
+      <div style={{padding:'8px 13px',borderBottom:`1px solid ${C.bd}`,display:'flex',gap:7,alignItems:'center',background:'#fff',flexShrink:0}}>
+        <div style={{flex:1,background:C.surH,border:`1px solid ${C.bd}`,borderRadius:C.r,padding:'6px 10px',display:'flex',gap:6,alignItems:'center'}}>
+          <SR size={12} color={C.tm}/>
+          <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search by name, handle, or niche..." style={{background:'transparent',border:'none',outline:'none',color:C.tx,fontSize:12.5,flex:1}}/>
+          {q&&<span onClick={()=>setQ('')} style={{cursor:'pointer',display:'flex'}}><XX size={12} color={C.tm}/></span>}
+        </div>
+        <div style={{display:'flex',border:`1px solid ${C.bd}`,borderRadius:C.r,overflow:'hidden'}}>
+          {[['table',<LS size={12}/>],['grid',<GR size={12}/>]].map(([v,i])=><div key={v} onClick={()=>setView(v)} style={{padding:'6px 9px',background:view===v?C.brD:'#fff',cursor:'pointer',color:view===v?C.brT:C.tm,display:'flex',alignItems:'center'}}>{i}</div>)}
+        </div>
+        {selected.length>0&&<div style={{fontSize:11.5,color:C.ts,fontWeight:500}}>{selected.length} selected</div>}
+        <Btn ch={<><DN size={11}/>Export</>} sm v="secondary"/>
+        {sl.length>0&&<div style={{fontSize:11.5,color:C.grT,fontWeight:500,display:'flex',alignItems:'center',gap:4}}><CK size={11}/>{sl.length} shortlisted</div>}
+        <div style={{fontSize:11.5,color:C.tm,whiteSpace:'nowrap'}}>{filtered.length} results</div>
+      </div>
+
+      {view==='table'&&<>
+        <div style={{display:'grid',gridTemplateColumns:COL_M,gap:7,padding:'6px 13px',borderBottom:`1px solid ${C.bd}`,background:C.surH,flexShrink:0}}>
+          <input type="checkbox" style={{width:13,height:13,accentColor:C.br}}/>
+          {['Creator','Platform','Followers','ER','Profile signals','Actions'].map(h=><div key={h} style={{fontSize:9.5,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.4px'}}>{h}</div>)}
+        </div>
+        <div style={{flex:1,overflowY:'auto',background:'#fff'}}>
+          {filtered.length===0&&<div style={{padding:40,textAlign:'center',color:C.tm,fontSize:13}}>No creators match these filters.</div>}
+          {filtered.map(c=>{
+            const inL=sl.includes(c.id),sel=selected.includes(c.id);
+            const bg=sel?'#F5F0FF':inL?'#FCF8FF':'#fff';
+            return <div key={c.id} style={{background:bg,borderBottom:`1px solid ${C.bd}`,transition:'background .1s'}} onMouseEnter={e=>!sel&&!inL&&(e.currentTarget.style.background=C.surHv)} onMouseLeave={e=>!sel&&!inL&&(e.currentTarget.style.background=bg)}>
+              <div style={{display:'grid',gridTemplateColumns:COL_M,gap:7,padding:'8px 13px',alignItems:'center'}}>
+                <input type="checkbox" checked={sel} onChange={()=>selT(c.id)} style={{width:13,height:13,cursor:'pointer',accentColor:C.br}}/>
+                <div style={{display:'flex',gap:8,alignItems:'center',minWidth:0}}>
+                  <Av av={c.av} color={c.avC} img={c.img} size={26}/>
+                  <div style={{minWidth:0}}>
+                    <div style={{fontSize:12,fontWeight:500,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{c.name}</div>
+                    <div style={{fontSize:10.5,color:C.tm}}>{c.handle} · {c.loc.split(',')[0]}</div>
+                  </div>
+                </div>
+                <div style={{fontSize:12,color:C.ts}}>{c.plat}</div>
+                <div style={{fontSize:12,color:C.ts}}>{c.fol}</div>
+                <div style={{fontSize:12,color:C.ts}}>{c.er}</div>
+                <div style={{display:'flex',flexWrap:'wrap',gap:2}}>
+                  {c.eth.map(e=><Bdg key={e} l={e} co={C.brT} bg={C.brD} sm/>)}
+                  {c.lang.slice(0,2).map(l=><Bdg key={l} l={l} sm/>)}
+                  {c.cats.slice(0,1).map(ct=><Bdg key={ct} l={ct} sm/>)}
+                  {c.kids!=='None'&&<Bdg l="👶" sm/>}{c.pets!=='None'&&<Bdg l="🐾" sm/>}
+                </div>
+                <div style={{display:'flex',gap:3}}>
+                  <button onClick={()=>setDrawer(c)} style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'4px 7px',fontSize:10.5,color:C.ts,cursor:'pointer',display:'flex',alignItems:'center',gap:2,whiteSpace:'nowrap'}}><EY size={10}/>Vibe</button>
+                  <button onClick={()=>toggle(c.id)} style={{background:inL?C.brD:'#fff',border:`1px solid ${inL?C.br:C.bd}`,borderRadius:C.rs,padding:'4px 7px',fontSize:10.5,color:inL?C.brT:C.ts,cursor:'pointer',display:'flex',alignItems:'center',gap:2,whiteSpace:'nowrap'}}>
+                    {inL?<CK size={10}/>:<PL size={10}/>}{inL?'Added':'Add'}
+                  </button>
+                </div>
+              </div>
+              <div style={{padding:'0 12px 7px',background:bg}}>
+                <div style={{display:'grid',gridTemplateColumns:'repeat(10,1fr)',gap:3}}>
+                  {c.posts.map((pp,i)=><ThumbImg key={i} src={pp} cid={c.id} idx={i} thumbs={thumbs} onThumb={setThumb}/>)}
+                </div>
+              </div>
+            </div>;
+          })}
+        </div>
+      </>}
+
+      {view==='grid'&&<div style={{flex:1,overflowY:'auto',padding:14,background:C.bg}}>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:12}}>
+          {filtered.map(c=>{
+            const inL=sl.includes(c.id),sel=selected.includes(c.id);
+            return <div key={c.id} style={{background:'#fff',border:`1.5px solid ${sel?C.br:inL?C.br+'60':C.bd}`,borderRadius:C.rl,overflow:'hidden'}}>
+              <div style={{position:'relative',padding:'8px 8px 4px 8px'}}>
+                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,borderRadius:C.r,overflow:'hidden',marginBottom:8}}>
+                  {c.posts.slice(0,2).map((pp,i)=><div key={i} style={{height:80,overflow:'hidden',background:C.surH}}><img src={pp} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}} onError={e=>e.target.parentNode.style.background='#E8E8F0'}/></div>)}
+                </div>
+                <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:8,borderRadius:C.r,overflow:'hidden'}}>
+                  {c.posts.slice(2,6).map((pp,i)=><div key={i} style={{height:46,overflow:'hidden',background:C.surH}}><img src={pp} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}} onError={e=>e.target.parentNode.style.background='#E0E0EC'}/></div>)}
+                </div>
+                <input type="checkbox" checked={sel} onChange={()=>selT(c.id)} style={{position:'absolute',top:13,left:13,width:13,height:13,cursor:'pointer',accentColor:C.br,zIndex:2}}/>
+              </div>
+              <div style={{padding:'9px 11px 11px'}}>
+                <div style={{display:'flex',gap:7,alignItems:'center',marginBottom:6}}>
+                  <Av av={c.av} color={c.avC} img={c.img} size={24}/>
+                  <div style={{minWidth:0}}>
+                    <div style={{fontSize:12,fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{c.name}</div>
+                    <div style={{fontSize:10.5,color:C.tm}}>{c.fol} · {c.er} · {c.loc.split(',')[0]}</div>
+                  </div>
+                </div>
+                <div style={{display:'flex',flexWrap:'wrap',gap:3,marginBottom:8}}>
+                  {c.eth.slice(0,1).map(e=><Bdg key={e} l={e} co={C.brT} bg={C.brD} sm/>)}
+                  {c.lang.slice(0,2).map(l=><Bdg key={l} l={l} sm/>)}
+                  {c.cats.slice(0,1).map(ct=><Bdg key={ct} l={ct} sm/>)}
+                  {c.kids!=='None'&&<Bdg l="👶" co={C.amT} bg={C.amD} sm/>}{c.pets!=='None'&&<Bdg l="🐾" co={C.grT} bg={C.grD} sm/>}
+                </div>
+                <div style={{display:'flex',gap:4}}>
+                  <button onClick={()=>setDrawer(c)} style={{flex:1,background:C.surH,border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'5px 0',fontSize:11,color:C.ts,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:3}}><EY size={10}/>Vibe</button>
+                  <button onClick={()=>toggle(c.id)} style={{flex:1,background:inL?C.brD:C.surH,border:`1px solid ${inL?C.br:C.bd}`,borderRadius:C.rs,padding:'5px 0',fontSize:11,color:inL?C.brT:C.ts,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:3}}>
+                    {inL?<CK size={10}/>:<PL size={10}/>}{inL?'Added':'Add'}
+                  </button>
+                </div>
+              </div>
+            </div>;
+          })}
+        </div>
+      </div>}
+
+      {/* Static pagination */}
+      <div style={{padding:'7px 16px',borderTop:`1px solid ${C.bd}`,background:'#fff',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
+        <div style={{fontSize:11.5,color:C.tm}}>Showing 1–{filtered.length} of 41,528 creators</div>
+        <div style={{display:'flex',gap:3,alignItems:'center'}}>
+          <button disabled style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:C.tm,cursor:'not-allowed',opacity:.4}}>← Prev</button>
+          <button style={{background:C.br,border:`1px solid ${C.br}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:'#fff',cursor:'default',minWidth:30,fontWeight:600}}>1</button>
+          <button disabled style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:C.ts,cursor:'not-allowed',opacity:.5,minWidth:30}}>2</button>
+          <button disabled style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:C.ts,cursor:'not-allowed',opacity:.5,minWidth:30}}>3</button>
+          <span style={{fontSize:12,color:C.tm,padding:'0 4px'}}>…</span>
+          <button disabled style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:C.ts,cursor:'not-allowed',opacity:.5,minWidth:36}}>2,077</button>
+          <button disabled style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:C.tm,cursor:'not-allowed',opacity:.4}}>Next →</button>
+        </div>
+      </div>
+    </div>
+    {drawer&&<VibeDrawer c={drawer} inL={sl.includes(drawer.id)} onTog={()=>{toggle(drawer.id);setDrawer(null);}} onClose={()=>setDrawer(null)}/>}
+  </div>;
+};
+
+// ─── APP ─────────────────────────────────────────────────────
+function App(){
+  const [sc,setSc]=useState('mode');
+  const screens={
+    mode:<ModeScreen onSel={m=>setSc(m==='brief'?'brief':'manual')}/>,
+    brief:<BriefInput onNext={()=>setSc('tokens')}/>,
+    tokens:<TokensReview onRun={()=>setSc('loading')}/>,
+    loading:<LoadingScreen onDone={()=>setSc('results')}/>,
+    results:<ResultsTable/>,
+    manual:<ManualScreen/>,
+  };
+  const isBg=['mode','brief','tokens','loading'].includes(sc);
+  const inBrief=['brief','tokens','loading','results'].includes(sc);
+  const STEPS=[{l:'Input',s:'brief'},{l:'Review attributes',s:'tokens'},{l:'Results',s:'results'}];
+  return <div style={{height:'100vh',display:'flex',background:C.bg,color:C.tx,overflow:'hidden'}}>
+    <Sidebar sc={sc} nav={setSc}/>
+    <div style={{flex:1,display:'flex',flexDirection:'column',overflow:'hidden'}}>
+      <div style={{background:'#fff',borderBottom:`1px solid ${C.bd}`,height:42,display:'flex',alignItems:'center',padding:'0 16px',justifyContent:'space-between',flexShrink:0}}>
+        <div style={{display:'flex',alignItems:'center',gap:6}}>
+          {(inBrief||sc==='manual')&&<div onClick={()=>setSc('mode')} style={{display:'flex',alignItems:'center',gap:4,color:C.tm,fontSize:12,cursor:'pointer',paddingRight:8,borderRight:`1px solid ${C.bd}`,marginRight:4}}><CL size={12}/>Creators</div>}
+          {inBrief&&STEPS.map(({l,s},i)=>(
+            <React.Fragment key={s}>
+              <div onClick={()=>setSc(s)} style={{fontSize:12,fontWeight:sc===s||(s==='results'&&sc==='loading')?600:400,color:sc===s||(s==='results'&&sc==='loading')?C.brT:C.tm,cursor:'pointer',padding:'3px 8px',borderRadius:C.rp,background:sc===s?C.brD:'transparent',transition:'all .12s'}}>{l}</div>
+              {i<STEPS.length-1&&<CR size={11} color={C.tm}/>}
+            </React.Fragment>
+          ))}
+          {sc==='manual'&&<div style={{fontSize:12,fontWeight:600,color:C.brT,padding:'3px 8px',borderRadius:C.rp,background:C.brD}}>Manual search</div>}
+          {sc==='mode'&&<div style={{fontSize:12,fontWeight:600,color:C.tx}}>Creators</div>}
+        </div>
+        <div style={{display:'flex',alignItems:'center',gap:7}}>
+          <div style={{fontSize:11,color:C.tm}}>Atlas POC</div>
+          <div style={{background:C.brD,color:C.brT,fontSize:10,fontWeight:600,padding:'2px 7px',borderRadius:C.rp}}>Beta</div>
+        </div>
+      </div>
+      <div style={{flex:1,display:'flex',overflow:'hidden',background:isBg?C.bg:'#fff'}}>
+        {screens[sc]||screens['mode']}
+      </div>
+    </div>
+  </div>;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+</script>
+</body>
+</html>
