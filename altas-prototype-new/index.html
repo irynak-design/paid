@@ -1,0 +1,1721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Atlas — Creator Matching</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#F4F4F7;font-family:'Inter',sans-serif;color:#1C1C2E;overflow:hidden;font-size:13px}
+.table-scroll{overflow-x:hidden}
+@media(max-width:1400px){.table-scroll{overflow-x:auto}}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#CCCCD8;border-radius:4px}
+input,select,button{font-family:'Inter',sans-serif}
+@keyframes fadeIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+.fade{animation:fadeIn .18s ease forwards}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const {useState,useEffect}=React;
+
+const C={
+  sb:'#1B1B2B',sbH:'rgba(255,255,255,.06)',sbA:'#C855FF',sbAB:'rgba(200,85,255,.13)',sbT:'#8A8AAE',
+  bg:'#F4F4F7',sur:'#FFF',surH:'#F7F7FB',surHv:'#F1F1F8',bd:'#E5E5EF',bdH:'#D2D2E2',
+  br:'#C855FF',brD:'#F8EEFF',brT:'#9B1FD4',
+  bl:'#4A7CFF',blD:'#EEF3FF',blT:'#2952CC',
+  gr:'#22C55E',grD:'#F0FDF4',grT:'#16A34A',
+  am:'#F59E0B',amD:'#FFFBEB',amT:'#B45309',
+  rd:'#EF4444',rdD:'#FEF2F2',rdT:'#DC2626',
+  tx:'#1C1C2E',ts:'#5C5C7C',tm:'#9090B0',
+  tg:'#EFEFF8',tgb:'#DCDCEC',
+  r:'6px',rs:'4px',rl:'10px',rp:'999px',
+};
+
+// Per-creator unique post image sets (7-10 images each, w=200 for better quality)
+const P={
+  1:['https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1487412912498-0447578fcca8?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1560472355-536de3962603?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1515688594390-b649af70d282?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1512496015851-a90fb38ba796?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1519415510236-718bdfcd89c8?w=200&h=200&fit=crop'],
+  2:['https://images.unsplash.com/photo-1476703993599-0035a21b17a9?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1567306226416-28f0efdc88ce?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1516627145497-ae6968895b74?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1474978528675-4a50a4508dc3?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1529516548873-9ce57c8f155e?w=200&h=200&fit=crop'],
+  3:['https://images.unsplash.com/photo-1567306226416-28f0efdc88ce?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1474978528675-4a50a4508dc3?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1492633423870-43d1cd2775eb?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1476703993599-0035a21b17a9?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1516627145497-ae6968895b74?w=200&h=200&fit=crop'],
+  4:['https://images.unsplash.com/photo-1541167760496-1628856ab772?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1526045612212-70caf35c14df?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1503236823255-94609f598e71?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1560472355-536de3962603?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1512496015851-a90fb38ba796?w=200&h=200&fit=crop'],
+  5:['https://images.unsplash.com/photo-1483985988355-763728e1935b?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1526413232644-8a40f03cc03b?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1487412912498-0447578fcca8?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=200&h=200&fit=crop'],
+  6:['https://images.unsplash.com/photo-1529516548873-9ce57c8f155e?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1516627145497-ae6968895b74?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1476703993599-0035a21b17a9?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1567306226416-28f0efdc88ce?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1492633423870-43d1cd2775eb?w=200&h=200&fit=crop'],
+  7:['https://images.unsplash.com/photo-1519415510236-718bdfcd89c8?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1503236823255-94609f598e71?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1541167760496-1628856ab772?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1526045612212-70caf35c14df?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1487412912498-0447578fcca8?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1560472355-536de3962603?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1515688594390-b649af70d282?w=200&h=200&fit=crop'],
+  8:['https://images.unsplash.com/photo-1492633423870-43d1cd2775eb?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1567306226416-28f0efdc88ce?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1474978528675-4a50a4508dc3?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1529516548873-9ce57c8f155e?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1476703993599-0035a21b17a9?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=200&h=200&fit=crop'],
+  9:['https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1509631179647-0177331693ae?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1483985988355-763728e1935b?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1526413232644-8a40f03cc03b?w=200&h=200&fit=crop'],
+  10:['https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1483985988355-763728e1935b?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1509631179647-0177331693ae?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1526413232644-8a40f03cc03b?w=200&h=200&fit=crop'],
+  11:['https://images.unsplash.com/photo-1503236823255-94609f598e71?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1519415510236-718bdfcd89c8?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1526045612212-70caf35c14df?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1541167760496-1628856ab772?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1560472355-536de3962603?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1512496015851-a90fb38ba796?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1515688594390-b649af70d282?w=200&h=200&fit=crop'],
+  12:['https://images.unsplash.com/photo-1516627145497-ae6968895b74?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1474978528675-4a50a4508dc3?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1567306226416-28f0efdc88ce?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1492633423870-43d1cd2775eb?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1529516548873-9ce57c8f155e?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=200&h=200&fit=crop'],
+  13:['https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1526413232644-8a40f03cc03b?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1509631179647-0177331693ae?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1483985988355-763728e1935b?w=200&h=200&fit=crop'],
+  14:['https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1546483875-ad9014c88eba?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1550345332-09e3ac987658?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=200&h=200&fit=crop'],
+  15:['https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1476703993599-0035a21b17a9?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1529516548873-9ce57c8f155e?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1474978528675-4a50a4508dc3?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1492633423870-43d1cd2775eb?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1516627145497-ae6968895b74?w=200&h=200&fit=crop'],
+  16:['https://images.unsplash.com/photo-1550345332-09e3ac987658?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1546483875-ad9014c88eba?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=200&h=200&fit=crop'],
+  17:['https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1509631179647-0177331693ae?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1483985988355-763728e1935b?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?w=200&h=200&fit=crop'],
+  18:['https://images.unsplash.com/photo-1512496015851-a90fb38ba796?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1560472355-536de3962603?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1519415510236-718bdfcd89c8?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1515688594390-b649af70d282?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1503236823255-94609f598e71?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1541167760496-1628856ab772?w=200&h=200&fit=crop'],
+  19:['https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1546483875-ad9014c88eba?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1550345332-09e3ac987658?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=200&h=200&fit=crop'],
+  20:['https://images.unsplash.com/photo-1526045612212-70caf35c14df?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1503236823255-94609f598e71?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1519415510236-718bdfcd89c8?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1541167760496-1628856ab772?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1512496015851-a90fb38ba796?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=200&h=200&fit=crop','https://images.unsplash.com/photo-1487412912498-0447578fcca8?w=200&h=200&fit=crop'],
+};
+
+const CREATORS=[
+  {id:1,name:'Sylvia Ta',handle:'@hellosylviaa',av:'ST',avC:'#C855FF',img:'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=60&h=60&fit=crop&crop=face',plats:['IG','TT'],fol:'142K',igFol:142,ttFol:89,er:'4.8%',igEr:4.8,ttEr:5.2,age:'26',gen:'Female',loc:'Toronto, ON',cats:['Lifestyle','Beauty'],eth:['East Asian'],lang:['English','French'],pets:'Cat',petType:'Cat',kids:'None',rel:'Single',drives:'Yes',car:'Toyota',drinks:'Sometimes',profession:'Content creation is my full time work',match:96,miss:[],why:[{k:'Ethnicity',v:'East Asian',ok:true},{k:'Language',v:'EN + FR',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Niche',v:'Lifestyle & Beauty',ok:true}],posts:P[1]},
+  {id:2,name:'Priya Sharma',handle:'@priyasharma',av:'PS',avC:'#FF5F87',img:'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=60&h=60&fit=crop&crop=face',plats:['IG'],fol:'67K',igFol:67,ttFol:0,er:'5.9%',igEr:5.9,ttEr:0,age:'31',gen:'Female',loc:'Mississauga, ON',cats:['Parenting','Lifestyle'],eth:['South Asian'],lang:['English','Hindi'],pets:'None',petType:'None',kids:'2 children',rel:'Married',drives:'Yes',car:'Honda',drinks:'No',profession:'Healthcare',match:92,miss:['Pets — unconfirmed'],why:[{k:'Ethnicity',v:'South Asian',ok:true},{k:'Language',v:'EN + Hindi',ok:true},{k:'Location',v:'Mississauga, ON',ok:true},{k:'Kids',v:'2 children',ok:true}],posts:P[2]},
+  {id:3,name:'Reena Kapoor',handle:'@reenakapoor',av:'RK',avC:'#EC4899',img:'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=60&h=60&fit=crop&crop=face&sat=20',plats:['IG','YT'],fol:'76K',igFol:76,ttFol:0,er:'4.9%',igEr:4.9,ttEr:0,age:'33',gen:'Female',loc:'Brampton, ON',cats:['Parenting','Food','Lifestyle'],eth:['South Asian'],lang:['English','Hindi','French'],pets:'None',petType:'None',kids:'3 children',rel:'Married',drives:'Yes',car:'Nissan',drinks:'No',profession:'Education',match:94,miss:[],why:[{k:'Ethnicity',v:'South Asian',ok:true},{k:'Language',v:'EN + Hindi + FR',ok:true},{k:'Location',v:'Brampton, ON',ok:true},{k:'Kids',v:'3 children',ok:true}],posts:P[3]},
+  {id:4,name:'Lily Chang',handle:'@lily.chang',av:'LC',avC:'#6366F1',img:'https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=60&h=60&fit=crop&crop=face&sat=10',plats:['IG','TT'],fol:'118K',igFol:118,ttFol:44,er:'5.5%',igEr:5.5,ttEr:6.1,age:'29',gen:'Female',loc:'Toronto, ON',cats:['Beauty','Skincare'],eth:['East Asian'],lang:['English','Cantonese','French'],pets:'Cat',petType:'Cat',kids:'None',rel:'In a relationship',drives:'No',car:'None',drinks:'Sometimes',profession:'Arts',match:93,miss:[],why:[{k:'Ethnicity',v:'East Asian',ok:true},{k:'Language',v:'EN + Cantonese + FR',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Pets',v:'Cat owner',ok:true}],posts:P[4]},
+  {id:5,name:'Luna Park',handle:'@lunaparkcreates',av:'LP',avC:'#22C55E',img:'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?w=60&h=60&fit=crop&crop=face',plats:['TT'],fol:'178K',igFol:0,ttFol:178,er:'5.1%',igEr:0,ttEr:5.1,age:'24',gen:'Female',loc:'Toronto, ON',cats:['Beauty','Lifestyle'],eth:['East Asian'],lang:['English','Korean'],pets:'Cat',petType:'Cat',kids:'None',rel:'Single',drives:'Yes',car:'Hyundai',drinks:'Yes',profession:'Content creation is my full time work',match:88,miss:['FR — unconfirmed'],why:[{k:'Ethnicity',v:'East Asian',ok:true},{k:'Language',v:'EN + Korean (FR unconfirmed)',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Niche',v:'Beauty & Lifestyle',ok:true}],posts:P[5]},
+  {id:6,name:'Parveen Kaur',handle:'@parveenkaur',av:'PK',avC:'#A855F7',img:'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=60&h=60&fit=crop&crop=face',plats:['TT','IG'],fol:'112K',igFol:68,ttFol:112,er:'4.8%',igEr:4.2,ttEr:4.8,age:'29',gen:'Female',loc:'Toronto, ON',cats:['Parenting','Food'],eth:['South Asian'],lang:['English','Punjabi','French'],pets:'Dog',petType:'Dog',kids:'1 child',rel:'Married',drives:'Yes',car:'Ford',drinks:'No',profession:'Education',match:95,miss:[],why:[{k:'Ethnicity',v:'South Asian',ok:true},{k:'Language',v:'EN + Punjabi + FR',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Kids + Dog',v:'1 child + dog',ok:true}],posts:P[6]},
+  {id:7,name:'Divya Mehra',handle:'@divyamehra',av:'DM',avC:'#F59E0B',img:'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=60&h=60&fit=crop&crop=face&sat=10',plats:['IG'],fol:'55K',igFol:55,ttFol:0,er:'6.1%',igEr:6.1,ttEr:0,age:'28',gen:'Female',loc:'Mississauga, ON',cats:['Beauty','Lifestyle'],eth:['South Asian'],lang:['English','Hindi'],pets:'Cat',petType:'Cat',kids:'None',rel:'Single',drives:'Yes',car:'Toyota',drinks:'Sometimes',profession:'Content creation is my full time work',match:91,miss:[],why:[{k:'Ethnicity',v:'South Asian',ok:true},{k:'Language',v:'EN + Hindi',ok:true},{k:'Location',v:'Mississauga, ON',ok:true},{k:'Pets',v:'Cat owner',ok:true}],posts:P[7]},
+  {id:8,name:'Min-Ji Oh',handle:'@minjioh',av:'MO',avC:'#F43F5E',img:'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=60&h=60&fit=crop&crop=face&sat=-10',plats:['IG','TT','SC'],fol:'130K',igFol:130,ttFol:95,er:'4.4%',igEr:4.4,ttEr:4.9,age:'27',gen:'Female',loc:'Toronto, ON',cats:['Lifestyle','Food'],eth:['East Asian'],lang:['English','French','Korean'],pets:'Cat',petType:'Cat',kids:'None',rel:'In a relationship',drives:'No',car:'None',drinks:'Sometimes',profession:'Media',match:95,miss:[],why:[{k:'Ethnicity',v:'East Asian',ok:true},{k:'Language',v:'EN + FR + Korean',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Pets',v:'Cat owner',ok:true}],posts:P[8]},
+  {id:9,name:'Aisha Mensah',handle:'@aishacreates',av:'AM',avC:'#F59E0B',img:'https://images.unsplash.com/photo-1523824921871-d6f1a15151f1?w=60&h=60&fit=crop&crop=face',plats:['IG'],fol:'54K',igFol:54,ttFol:0,er:'7.1%',igEr:7.1,ttEr:0,age:'29',gen:'Female',loc:'Brampton, ON',cats:['Lifestyle','Fashion'],eth:['Black / African Descent'],lang:['English','French'],pets:'None',petType:'None',kids:'1 child',rel:'Single',drives:'Yes',car:'Chevrolet',drinks:'Yes',profession:'Arts',match:81,miss:['Ethnicity — partial mismatch'],why:[{k:'Ethnicity',v:'Black/African — partial mismatch',ok:false},{k:'Language',v:'EN + FR',ok:true},{k:'Location',v:'Brampton, ON',ok:true},{k:'Kids',v:'1 child',ok:true}],posts:P[9]},
+  {id:10,name:'Hana Suzuki',handle:'@hanasuzuki',av:'HS',avC:'#8B5CF6',img:'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?w=60&h=60&fit=crop&crop=face&sat=15',plats:['TT'],fol:'187K',igFol:0,ttFol:187,er:'4.7%',igEr:0,ttEr:4.7,age:'23',gen:'Female',loc:'Toronto, ON',cats:['Beauty','Fashion'],eth:['East Asian'],lang:['English','Japanese'],pets:'None',petType:'None',kids:'None',rel:'Single',drives:'Yes',car:'Honda',drinks:'Sometimes',profession:'Content creation is my full time work',match:87,miss:['FR — missing','Pets — unknown'],why:[{k:'Ethnicity',v:'East Asian',ok:true},{k:'Language',v:'EN + Japanese',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Niche',v:'Fashion & Beauty',ok:true}],posts:P[10]},
+  {id:11,name:'Sofia Nguyen',handle:'@sofiacreates',av:'SN',avC:'#A855F7',img:'https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=60&h=60&fit=crop&crop=face',plats:['IG','TT'],fol:'95K',igFol:95,ttFol:61,er:'4.2%',igEr:4.2,ttEr:3.8,age:'27',gen:'Female',loc:'Toronto, ON',cats:['Beauty','Fashion'],eth:['Southeast Asian'],lang:['English','French'],pets:'None',petType:'None',kids:'None',rel:'In a relationship',drives:'No',car:'None',drinks:'No',profession:'Content creation is my full time work',match:83,miss:['Children — unknown','Pets — unknown'],why:[{k:'Ethnicity',v:'Southeast Asian',ok:true},{k:'Language',v:'EN + FR',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Niche',v:'Beauty & Fashion',ok:true}],posts:P[11]},
+  {id:12,name:'Kavya Nair',handle:'@kavyanair',av:'KN',avC:'#EC4899',img:'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=60&h=60&fit=crop&crop=face&hue=20',plats:['IG','YT'],fol:'48K',igFol:48,ttFol:0,er:'7.2%',igEr:7.2,ttEr:0,age:'32',gen:'Female',loc:'Mississauga, ON',cats:['Parenting','Lifestyle'],eth:['South Asian'],lang:['English','Malayalam','French'],pets:'Dog',petType:'Dog',kids:'2 children',rel:'Married',drives:'Yes',car:'Toyota',drinks:'No',profession:'Healthcare',match:93,miss:[],why:[{k:'Ethnicity',v:'South Asian',ok:true},{k:'Language',v:'EN + Malayalam + FR',ok:true},{k:'Location',v:'Mississauga, ON',ok:true},{k:'Kids',v:'2 children',ok:true}],posts:P[12]},
+  {id:13,name:'Jenny Lim',handle:'@jennylimstyle',av:'JL',avC:'#6366F1',img:'https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?w=60&h=60&fit=crop&crop=face&sat=15',plats:['IG','TT'],fol:'143K',igFol:143,ttFol:78,er:'3.8%',igEr:3.8,ttEr:4.1,age:'28',gen:'Female',loc:'Toronto, ON',cats:['Fashion','Beauty'],eth:['East Asian'],lang:['English','Cantonese','French'],pets:'None',petType:'None',kids:'None',rel:'Single',drives:'Yes',car:'BMW',drinks:'Yes',profession:'Arts',match:92,miss:['Pets — unknown'],why:[{k:'Ethnicity',v:'East Asian',ok:true},{k:'Language',v:'EN + Cantonese + FR',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Niche',v:'Fashion & Beauty',ok:true}],posts:P[13]},
+  {id:14,name:'Simran Gill',handle:'@simrangill.fit',av:'SG',avC:'#06B6D4',img:'https://images.unsplash.com/photo-1523824921871-d6f1a15151f1?w=60&h=60&fit=crop&crop=face&sat=5',plats:['IG'],fol:'61K',igFol:61,ttFol:0,er:'6.5%',igEr:6.5,ttEr:0,age:'26',gen:'Female',loc:'Brampton, ON',cats:['Fitness','Health'],eth:['South Asian'],lang:['English','Punjabi'],pets:'None',petType:'None',kids:'None',rel:'Single',drives:'Yes',car:'Hyundai',drinks:'No',profession:'Healthcare',match:83,miss:['FR — missing','Pets — unknown','Children — unknown'],why:[{k:'Ethnicity',v:'South Asian',ok:true},{k:'Language',v:'EN + Punjabi',ok:true},{k:'Location',v:'Brampton, ON',ok:true},{k:'Niche',v:'Fitness & Health',ok:true}],posts:P[14]},
+  {id:15,name:'Sana Mirza',handle:'@sanamirza',av:'SM',avC:'#A855F7',img:'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=60&h=60&fit=crop&crop=face&sat=5',plats:['IG','TT'],fol:'82K',igFol:82,ttFol:55,er:'5.6%',igEr:5.6,ttEr:5.1,age:'34',gen:'Female',loc:'Toronto, ON',cats:['Parenting','Food'],eth:['South Asian'],lang:['English','Urdu'],pets:'None',petType:'None',kids:'3 children',rel:'Married',drives:'Yes',car:'Nissan',drinks:'No',profession:'Education',match:89,miss:['FR — unconfirmed','Pets — unknown'],why:[{k:'Ethnicity',v:'South Asian',ok:true},{k:'Language',v:'EN + Urdu',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Kids',v:'3 children',ok:true}],posts:P[15]},
+  {id:16,name:'Marcus Chen',handle:'@marcuscreates',av:'MC',avC:'#4A7CFF',img:'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=60&h=60&fit=crop&crop=face',plats:['TT','IG'],fol:'89K',igFol:41,ttFol:89,er:'6.2%',igEr:5.1,ttEr:6.2,age:'28',gen:'Male',loc:'Vancouver, BC',cats:['Health','Fitness'],eth:['East Asian'],lang:['English','Cantonese'],pets:'Dog',petType:'Dog',kids:'None',rel:'In a relationship',drives:'Yes',car:'Honda',drinks:'Sometimes',profession:'Sports',match:74,miss:['Location — outside Ontario','FR — missing'],why:[{k:'Ethnicity',v:'East Asian',ok:true},{k:'Language',v:'EN only — FR missing',ok:false},{k:'Location',v:'Vancouver — outside Ontario',ok:false},{k:'Niche',v:'Health & Fitness',ok:true}],posts:P[16]},
+  {id:17,name:'Aaliya Patel',handle:'@aaliyapatel',av:'AP',avC:'#F59E0B',img:'https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?w=60&h=60&fit=crop&crop=face',plats:['IG'],fol:'99K',igFol:99,ttFol:0,er:'4.3%',igEr:4.3,ttEr:0,age:'26',gen:'Female',loc:'Toronto, ON',cats:['Fashion','Lifestyle'],eth:['South Asian'],lang:['English','Gujarati'],pets:'None',petType:'None',kids:'None',rel:'Single',drives:'Yes',car:'Toyota',drinks:'No',profession:'Finance',match:84,miss:['FR — missing','Pets — unknown','Children — unknown'],why:[{k:'Ethnicity',v:'South Asian',ok:true},{k:'Language',v:'EN + Gujarati',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Niche',v:'Fashion & Lifestyle',ok:true}],posts:P[17]},
+  {id:18,name:'Tiana Park',handle:'@tianapark_',av:'TP',avC:'#F59E0B',img:'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?w=60&h=60&fit=crop&crop=face',plats:['TT','IG','SC'],fol:'302K',igFol:187,ttFol:302,er:'5.7%',igEr:4.9,ttEr:5.7,age:'23',gen:'Female',loc:'Toronto, ON',cats:['Beauty','Comedy'],eth:['East Asian'],lang:['English'],pets:'Dog',petType:'Dog',kids:'None',rel:'Single',drives:'Yes',car:'Hyundai',drinks:'Yes',profession:'Content creation is my full time work',match:86,miss:['FR — missing'],why:[{k:'Ethnicity',v:'East Asian',ok:true},{k:'Language',v:'EN only — FR missing',ok:false},{k:'Location',v:'Toronto, ON',ok:true},{k:'Niche',v:'Beauty & Comedy',ok:true}],posts:P[18]},
+  {id:19,name:'Wren Liu',handle:'@wrenliu.fit',av:'WL',avC:'#06B6D4',img:'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=60&h=60&fit=crop&crop=face&hue=-10',plats:['IG','TT','YT'],fol:'156K',igFol:156,ttFol:112,er:'4.6%',igEr:4.6,ttEr:5.3,age:'26',gen:'Female',loc:'Toronto, ON',cats:['Fitness','Wellness'],eth:['East Asian'],lang:['English','Cantonese'],pets:'Dog',petType:'Dog',kids:'None',rel:'Single',drives:'Yes',car:'Honda',drinks:'No',profession:'Healthcare',match:80,miss:['FR — missing','Children — unknown'],why:[{k:'Ethnicity',v:'East Asian',ok:true},{k:'Language',v:'EN + Cantonese',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Pets',v:'Dog owner',ok:true}],posts:P[19]},
+  {id:20,name:'Nadia Hassan',handle:'@nadiabeauty',av:'NH',avC:'#06B6D4',img:'https://images.unsplash.com/photo-1502823403499-6ccfcf4fb453?w=60&h=60&fit=crop&crop=face&sat=-5',plats:['IG'],fol:'63K',igFol:63,ttFol:0,er:'6.8%',igEr:6.8,ttEr:0,age:'30',gen:'Female',loc:'Toronto, ON',cats:['Beauty','Fashion'],eth:['Middle Eastern'],lang:['English','French'],pets:'None',petType:'None',kids:'None',rel:'Single',drives:'No',car:'None',drinks:'Sometimes',profession:'Media',match:80,miss:['Ethnicity — outside target','Pets — unknown','Children — unknown'],why:[{k:'Ethnicity',v:'Middle Eastern — outside target',ok:false},{k:'Language',v:'EN + FR',ok:true},{k:'Location',v:'Toronto, ON',ok:true},{k:'Niche',v:'Beauty & Fashion',ok:true}],posts:P[20]},
+];
+
+
+// ─── SVG ICON HELPER ──────────────────────────────────────────
+const ic=(d)=>({size=14,color="currentColor",style:s={}})=>
+  React.createElement('svg',{xmlns:"http://www.w3.org/2000/svg",width:size,height:size,viewBox:"0 0 24 24",fill:"none",stroke:color,strokeWidth:1.75,strokeLinecap:"round",strokeLinejoin:"round",style:{flexShrink:0,...s}},
+    ...d.map((p,i)=>React.createElement('path',{key:i,d:p})));
+const SR=ic(["M21 21l-4.35-4.35","M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0"]);
+const CR=ic(["m9 18 6-6-6-6"]);const CL=ic(["m15 18-6-6 6-6"]);
+const XX=ic(["M18 6 6 18","M6 6l12 12"]);const CK=ic(["M20 6 9 17l-5-5"]);
+const SK=ic(["m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z","M5 3v4","M19 17v4","M3 5h4","M17 19h4"]);
+const UP=ic(["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4","M17 8l-5-5-5 5","M12 3v12"]);
+const DN=ic(["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4","M7 10l5 5 5-5","M12 15V3"]);
+const EY=ic(["M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z","M12 12m-3 0a3 3 0 1 0 6 0 3 3 0 0 0-6 0"]);
+const PL=ic(["M12 5v14","M5 12h14"]);
+const ZP=ic(["M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"]);
+const SL=ic(["M21 4H8","M3 4h2","M7 4a2 2 0 1 0 4 0 2 2 0 0 0-4 0","M21 12h-7","M3 12h7","M13 12a2 2 0 1 0 4 0 2 2 0 0 0-4 0","M21 20h-2","M3 20h13","M19 20a2 2 0 1 0-4 0 2 2 0 0 0 4 0"]);
+const US=ic(["M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2","M12 7a4 4 0 1 0-8 0 4 4 0 0 0 8 0","M22 21v-2a4 4 0 0 0-3-3.87","M16 3.13a4 4 0 0 1 0 7.75"]);
+const BC=ic(["M3 3v18h18","M18 17V9","M13 17V5","M8 17v-3"]);
+const FT=ic(["M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z","M14 2v6h6","M16 13H8","M16 17H8","M10 9H8"]);
+const TG=ic(["M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z","M7 7h.01"]);
+const LI=ic(["M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71","M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"]);
+const PN=ic(["M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"]);
+const TU=ic(["M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z","M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"]);
+const TD=ic(["M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10z","M17 2h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"]);
+const GR=ic(["M3 3h7v7H3z","M14 3h7v7h-7z","M14 14h7v7h-7z","M3 14h7v7H3z"]);
+const LS=ic(["M8 6h13","M8 12h13","M8 18h13","M3 6h.01","M3 12h.01","M3 18h.01"]);
+
+// ─── ATOMS ───────────────────────────────────────────────────
+const Btn=({ch,onClick,v="primary",sm,full,dis})=>{
+  const vs={primary:{background:C.br,color:'#fff',border:'none'},secondary:{background:'#fff',color:C.tx,border:`1px solid ${C.bd}`},ghost:{background:'transparent',color:C.ts,border:`1px solid ${C.bd}`}};
+  const x=vs[v]||vs.primary;
+  return <button onClick={dis?undefined:onClick} style={{...x,borderRadius:C.r,padding:sm?'5px 10px':'7px 15px',fontSize:sm?11.5:12.5,fontWeight:500,cursor:dis?'not-allowed':'pointer',display:'inline-flex',alignItems:'center',justifyContent:'center',gap:5,opacity:dis?.4:1,userSelect:'none',whiteSpace:'nowrap',width:full?'100%':'auto',transition:'opacity .12s',flexShrink:0}}>{ch}</button>;
+};
+const Bdg=({l,co,bg,sm})=><span style={{fontSize:sm?11:12,fontWeight:500,padding:sm?'2px 8px':'3px 10px',borderRadius:C.rp,background:bg||C.tg,color:co||C.tm,border:`1px solid ${C.tgb}`,display:'inline-flex',alignItems:'center',whiteSpace:'nowrap',flexShrink:0}}>{l}</span>;
+const MP=({s})=>{const c=s>=90?C.grT:s>=80?C.brT:s>=70?C.amT:C.rdT,b=s>=90?C.grD:s>=80?C.brD:s>=70?C.amD:C.rdD;return <span style={{fontSize:12.5,fontWeight:600,padding:'3px 10px',borderRadius:C.rp,background:b,color:c,display:'inline-flex',alignItems:'center',gap:3,whiteSpace:'nowrap'}}>{s>=90&&<SK size={10}/>}{s}%</span>;};
+const Av=({av,color,img,size=28})=><div style={{width:size,height:size,borderRadius:'50%',overflow:'hidden',flexShrink:0,background:color+'18',border:`1.5px solid ${color}40`,display:'flex',alignItems:'center',justifyContent:'center'}}><img src={img} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}} onError={e=>{e.target.style.display='none';e.target.parentNode.innerHTML=`<span style="color:${color};font-weight:600;font-size:${size*.32}px">${av}</span>`;}} /></div>;
+
+// Platform icons as inline SVGs (monochrome, sized small)
+const PlatIcon=({p,size=12})=>{
+  const icons={
+    IG:<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>,
+    TT:<svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.32 6.32 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.94a8.2 8.2 0 0 0 4.79 1.52V7a4.85 4.85 0 0 1-1.02-.31z"/></svg>,
+    YT:<svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46A2.78 2.78 0 0 0 1.46 6.42 29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58 2.78 2.78 0 0 0 1.95 1.96C5.12 20 12 20 12 20s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.96-1.96A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/><polygon fill="#fff" points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02"/></svg>,
+    SC:<svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor"><path d="M12.166 3C8.042 3 4 6.342 4 10.787c0 2.524 1.26 4.77 3.2 6.22l-.732 2.677a.42.42 0 0 0 .604.484l2.95-1.557c.64.163 1.31.25 2 .25.153 0 .304-.006.454-.016A6.97 6.97 0 0 1 12 17.5c0-3.866 3.134-7 7-7 .38 0 .752.03 1.114.09A8.09 8.09 0 0 0 21 8.787C21 5.09 16.98 3 12.166 3z"/><path d="M19 12.5c-2.761 0-5 2.239-5 5s2.239 5 5 5 5-2.239 5-5-2.239-5-5-5zm-1 7.5v-2.5h-1.5v-1H18V14h1v2.5h1.5v1H19V20h-1z"/></svg>,
+  };
+  const colors={IG:'#E1306C',TT:'#000',YT:'#FF0000',SC:'#FFFC00'};
+  return <span style={{color:colors[p]||C.tm,display:'inline-flex',alignItems:'center',flexShrink:0}} title={p}>{icons[p]||p}</span>;
+};
+
+// Thumbnail: output 2 — thumbs down / remove match only
+const ThumbDownImg=({src,tkey,flagged,onFlag})=>{
+  const [hov,setHov]=useState(false);
+  return <div style={{position:'relative',width:64,height:64,overflow:'hidden',background:C.surH,borderRadius:8,opacity:flagged?.45:1,transition:'opacity .15s',flexShrink:0}} onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)}>
+    <img src={src} alt="" style={{width:'100%',aspectRatio:'1',objectFit:'cover',display:'block'}} onError={e=>e.target.parentNode.style.background='#E0E0EC'}/>
+    {flagged&&<div style={{position:'absolute',top:3,right:3,width:14,height:14,borderRadius:'50%',background:C.rd,display:'flex',alignItems:'center',justifyContent:'center'}}><XX size={8} color="#fff"/></div>}
+    {hov&&<div style={{position:'absolute',inset:0,background:'rgba(0,0,0,.32)',display:'flex',alignItems:'center',justifyContent:'center'}}>
+      <button onClick={e=>{e.stopPropagation();onFlag();}} style={{display:'flex',alignItems:'center',gap:3,padding:'4px 8px',borderRadius:C.rp,border:`1px solid ${flagged?C.gr:'rgba(255,255,255,.35)'}`,background:flagged?C.grD:'rgba(0,0,0,.5)',color:flagged?C.grT:'#fff',fontSize:10,cursor:'pointer',fontWeight:500,whiteSpace:'nowrap'}}>
+        {flagged?<><CK size={9}/>Restored</>:<><TD size={9}/>Remove match</>}
+      </button>
+    </div>}
+  </div>;
+};
+
+// Thumbnail with hover thumbs
+const ThumbImg=({src,cid,idx,thumbs,onThumb})=>{
+  const [hov,setHov]=useState(false);
+  const key=`${cid}-${idx}`;
+  const t=thumbs[key];
+  return <div style={{position:'relative',overflow:'hidden',background:C.surH,borderRadius:2}} onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)}>
+    <img src={src} alt="" style={{width:'100%',aspectRatio:'1',objectFit:'cover',display:'block',transition:'transform .18s',transform:hov?'scale(1.05)':'scale(1)'}} onError={e=>e.target.parentNode.style.background='#E0E0EC'}/>
+    {t===true&&<div style={{position:'absolute',top:3,right:3,width:14,height:14,borderRadius:'50%',background:C.gr,display:'flex',alignItems:'center',justifyContent:'center'}}><CK size={9} color="#fff"/></div>}
+    {t===false&&<div style={{position:'absolute',top:3,right:3,width:14,height:14,borderRadius:'50%',background:C.rd,display:'flex',alignItems:'center',justifyContent:'center'}}><XX size={8} color="#fff"/></div>}
+    {hov&&<div style={{position:'absolute',inset:0,background:'rgba(0,0,0,.38)',display:'flex',alignItems:'flex-end',justifyContent:'center',gap:3,padding:'0 3px 4px'}}>
+      <button onClick={e=>{e.stopPropagation();onThumb(key,true);}} style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center',padding:'3px 0',borderRadius:2,border:`1px solid ${t===true?C.gr:'rgba(255,255,255,.3)'}`,background:t===true?C.gr:'rgba(0,0,0,.5)',color:'#fff',cursor:'pointer'}}><TU size={10}/></button>
+      <button onClick={e=>{e.stopPropagation();onThumb(key,false);}} style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center',padding:'3px 0',borderRadius:2,border:`1px solid ${t===false?C.rd:'rgba(255,255,255,.3)'}`,background:t===false?C.rd:'rgba(0,0,0,.5)',color:'#fff',cursor:'pointer'}}><TD size={10}/></button>
+    </div>}
+  </div>;
+};
+
+// ─── SIDEBAR ─────────────────────────────────────────────────
+const Sidebar=({sc,nav})=>{
+  const It=({l,i,s})=>{const a=sc===s||(s==='mode'&&['mode','brief','tokens','manual'].includes(sc));return <div onClick={()=>nav(s)} style={{display:'flex',alignItems:'center',gap:9,padding:'7px 13px',borderRadius:C.rs,cursor:'pointer',margin:'1px 8px',background:a?C.sbAB:'transparent',color:a?C.sbA:C.sbT,fontWeight:a?600:400,fontSize:12,transition:'all .12s'}} onMouseEnter={e=>!a&&(e.currentTarget.style.background=C.sbH)} onMouseLeave={e=>!a&&(e.currentTarget.style.background='transparent')}>{i}{l}</div>;};
+  const Sec=({l})=><div style={{padding:'12px 13px 4px',fontSize:9.5,fontWeight:600,color:'rgba(255,255,255,.25)',letterSpacing:'1.2px',textTransform:'uppercase'}}>{l}</div>;
+  return <div style={{width:190,background:C.sb,display:'flex',flexDirection:'column',flexShrink:0}}>
+    <div style={{padding:'15px 15px 12px',display:'flex',alignItems:'center',gap:9,borderBottom:'1px solid rgba(255,255,255,.06)'}}>
+      <div style={{width:24,height:24,borderRadius:6,background:C.br,display:'flex',alignItems:'center',justifyContent:'center'}}><span style={{fontWeight:900,fontSize:13,color:'#fff'}}>#</span></div>
+      <span style={{fontWeight:700,fontSize:14.5,color:'#fff',letterSpacing:'-0.3px'}}>Atlas</span>
+    </div>
+    <div style={{flex:1,padding:'6px 0',overflowY:'auto'}}>
+      <Sec l="Main"/><It l="Dashboard" i={<BC size={13}/>} s="dash"/><It l="Campaigns" i={<FT size={13}/>} s="camp"/>
+      <Sec l="Explore"/><It l="Creators" i={<US size={13}/>} s="mode"/><It l="Posts" i={<LS size={13}/>} s="posts"/>
+      <Sec l="Settings"/><It l="Rules" i={<FT size={13}/>} s="rules"/><It l="Taxonomies" i={<TG size={13}/>} s="tax"/><It l="Threshold Sets" i={<SL size={13}/>} s="thresh"/>
+    </div>
+    <div style={{padding:'10px 13px',borderTop:'1px solid rgba(255,255,255,.06)',display:'flex',alignItems:'center',gap:8}}>
+      <div style={{width:24,height:24,borderRadius:'50%',background:C.br,display:'flex',alignItems:'center',justifyContent:'center',fontSize:9.5,fontWeight:700,color:'#fff',flexShrink:0}}>IK</div>
+      <div style={{minWidth:0}}><div style={{fontSize:11.5,fontWeight:500,color:'rgba(255,255,255,.8)',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>Iryna Kuny...</div><div style={{fontSize:10,color:'rgba(255,255,255,.3)'}}>ikunytska@h...</div></div>
+    </div>
+  </div>;
+};
+
+// ─── VIBE DRAWER ─────────────────────────────────────────────
+const VibeDrawer=({c,inL,enriched,onTog,onClose})=>{
+  const [thumbs,setThumbs]=useState({});
+  const [hov,setHov]=useState(null);
+  const [removedPosts,setRemovedPosts]=useState([]);
+  const setT=(k,v)=>{
+    setThumbs(p=>({...p,[k]:p[k]===v?null:v}));
+  };
+  const toggleRemove=(i)=>setRemovedPosts(p=>p.includes(i)?p.filter(x=>x!==i):[...p,i]);
+
+  // Engagement stats per post (realistic mock)
+  const postStats=[
+    {likes:'12.4K',comments:'234',views:'89K'},{likes:'8.1K',comments:'91',views:'54K'},
+    {likes:'21.3K',comments:'412',views:'142K'},{likes:'5.7K',comments:'67',views:'38K'},
+    {likes:'14.9K',comments:'188',views:'96K'},{likes:'3.2K',comments:'44',views:'21K'},
+    {likes:'9.8K',comments:'156',views:'67K'},{likes:'18.6K',comments:'290',views:'118K'},
+    {likes:'6.4K',comments:'78',views:'43K'},{likes:'11.2K',comments:'204',views:'74K'},
+  ];
+
+  const postCount=enriched?24:9;
+  const allPosts=Array.from({length:postCount},(_,i)=>({
+    img:c.posts[i%c.posts.length],
+    tags:[c.cats[i%c.cats.length],...(c.pets!=='None'&&i%3===1?['Pets']:[]),...(c.kids!=='None'&&i%4===2?['Children']:[])],
+    stats:postStats[i%postStats.length],
+    id:i,
+  }));
+
+  // Adjust match score based on removed posts
+  const baseScore=c.match;
+  const removed=removedPosts.length;
+  const adjustedScore=Math.max(baseScore-removed*Math.round((baseScore-60)/30),60);
+
+  return <div style={{position:'fixed',inset:0,zIndex:400,display:'flex'}}>
+    <div style={{flex:1,background:'rgba(0,0,0,.28)'}} onClick={onClose}/>
+    <div style={{width:440,background:'#fff',borderLeft:`1px solid ${C.bd}`,display:'flex',flexDirection:'column'}} className="fade">
+      <div style={{padding:'13px 16px',borderBottom:`1px solid ${C.bd}`,display:'flex',justifyContent:'space-between',alignItems:'center',flexShrink:0}}>
+        <div style={{display:'flex',gap:9,alignItems:'center'}}>
+          <Av av={c.av} color={c.avC} img={c.img} size={34}/>
+          <div>
+            <div style={{fontSize:13.5,fontWeight:600,marginBottom:2}}>{c.name}</div>
+            <div style={{fontSize:11,color:C.tm}}>{c.handle} · {c.plats.join(' · ')} · {c.loc.split(',')[0]}</div>
+          </div>
+        </div>
+        <div style={{display:'flex',gap:8,alignItems:'center'}}>
+          <div style={{textAlign:'right'}}>
+            <MP s={adjustedScore}/>
+            {removedPosts.length>0&&<div style={{fontSize:9.5,color:C.rdT,marginTop:2}}>{removedPosts.length} post{removedPosts.length>1?'s':''} removed</div>}
+          </div>
+          <XX size={14} color={C.tm} style={{cursor:'pointer'}} onClick={onClose}/>
+        </div>
+      </div>
+      <div style={{flex:1,overflowY:'auto'}}>
+        {/* Match signals */}
+        <div style={{padding:'12px 16px',borderBottom:`1px solid ${C.bd}`}}>
+          <div style={{background:C.brD,border:`1px solid ${C.br}18`,borderRadius:C.rl,padding:'10px 12px',marginBottom:c.miss.length>0?8:0}}>
+            <div style={{fontSize:10.5,fontWeight:600,color:C.brT,marginBottom:8,display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+              <span style={{display:'flex',alignItems:'center',gap:4}}><SK size={10}/>Why {c.match}% match</span>
+              <span style={{fontSize:10,color:C.tm,fontWeight:400}}>Followers +{c.match>=85?30:20}pts · Categories +{c.cats.length>1?20:10}pts · ER +{parseFloat(c.er)>=5?20:10}pts</span>
+            </div>
+            {c.why.map((w,i)=><div key={i} style={{display:'flex',gap:8,alignItems:'flex-start',marginBottom:i<c.why.length-1?6:0}}>
+              <div style={{flex:1,fontSize:12,color:C.ts,lineHeight:1.4}}><strong style={{color:C.tx,fontWeight:500}}>{w.k}</strong> — {w.v}</div>
+              {w.ok?<CK size={11} color={C.gr}/>:<XX size={11} color={C.rd}/>}
+            </div>)}
+          </div>
+          {c.miss.length>0&&<div style={{background:C.amD,border:`1px solid ${C.am}25`,borderRadius:C.r,padding:'8px 11px'}}>
+            <div style={{fontSize:10.5,fontWeight:600,color:C.amT,marginBottom:4}}>Missing / unconfirmed</div>
+            {c.miss.map((m,i)=><div key={i} style={{fontSize:11.5,color:C.amT,marginBottom:i<c.miss.length-1?2:0}}>· {m}</div>)}
+          </div>}
+        </div>
+        {/* Stats + tags */}
+        <div style={{padding:'10px 16px',borderBottom:`1px solid ${C.bd}`}}>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:5,marginBottom:9}}>
+            {[{l:'Followers',v:c.fol},{l:'Eng. rate',v:c.er},{l:'Location',v:c.loc.split(',')[0]},{l:'Age',v:c.age}].map(x=>(
+              <div key={x.l} style={{background:C.surH,borderRadius:C.r,padding:'6px',textAlign:'center'}}>
+                <div style={{fontSize:12.5,fontWeight:600,marginBottom:1}}>{x.v}</div>
+                <div style={{fontSize:10,color:C.tm}}>{x.l}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{display:'flex',flexWrap:'wrap',gap:4}}>
+            {c.eth.map(e=><Bdg key={e} l={e} co={C.brT} bg={C.brD} sm/>)}
+            {c.lang.map(l=><Bdg key={l} l={l} sm/>)}
+            {c.cats.map(ct=><Bdg key={ct} l={ct} sm/>)}
+            {c.kids!=='None'&&<Bdg l={`👶 ${c.kids}`} co={C.amT} bg={C.amD} sm/>}
+            {c.pets!=='None'&&<Bdg l={`🐾 ${c.pets}`} co={C.grT} bg={C.grD} sm/>}
+          </div>
+        </div>
+        {/* Post grid */}
+        <div style={{padding:'10px 16px 6px'}}>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:7}}>
+            <div style={{fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px'}}>Posts · {postCount} {enriched?'analysed':'shown'}</div>
+            {enriched&&removedPosts.length>0&&<div style={{fontSize:11,color:C.rdT,fontWeight:500}}>{removedPosts.length} removed</div>}
+          </div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:6}}>
+            {allPosts.map((post,i)=>{
+              const isHov=hov===i;
+              const isRemoved=removedPosts.includes(i);
+              return <div key={i} style={{borderRadius:C.r,overflow:'hidden',background:C.surH,border:`1px solid ${isRemoved?C.rd:C.bd}`,opacity:isRemoved?.5:1,transition:'all .15s',cursor:'pointer'}} onMouseEnter={()=>setHov(i)} onMouseLeave={()=>setHov(null)}>
+                {/* Image */}
+                <div style={{position:'relative',aspectRatio:'1',overflow:'hidden'}}>
+                  <img src={post.img} alt="" style={{width:'100%',height:'100%',objectFit:'cover',transition:'transform .18s',transform:isHov?'scale(1.04)':'scale(1)'}} onError={e=>e.target.parentNode.style.background='#E0E0EC'}/>
+                  {/* Attribute tags — only shown in output 2 (enriched), bigger, 2-3 per post */}
+                  {enriched&&<div style={{position:'absolute',top:5,left:5,right:5,display:'flex',flexWrap:'wrap',gap:3,pointerEvents:'none'}}>
+                    {post.tags.slice(0,i%3===0?2:i%3===1?3:2).map(a=><span key={a} style={{fontSize:11,fontWeight:600,padding:'3px 7px',borderRadius:4,background:'rgba(0,0,0,.72)',color:'#fff',backdropFilter:'blur(3px)',whiteSpace:'nowrap',lineHeight:1.4,letterSpacing:'-0.1px'}}>{a}</span>)}
+                  </div>}
+                  {isRemoved&&<div style={{position:'absolute',top:4,right:4,width:15,height:15,borderRadius:'50%',background:C.rd,display:'flex',alignItems:'center',justifyContent:'center'}}><XX size={8} color="#fff"/></div>}
+                  {/* Output 2 hover overlay */}
+                  {enriched&&isHov&&!isRemoved&&<div style={{position:'absolute',inset:0,background:'rgba(0,0,0,.35)',display:'flex',alignItems:'center',justifyContent:'center'}}>
+                    <button onClick={e=>{e.stopPropagation();toggleRemove(i);}} style={{display:'flex',alignItems:'center',gap:3,padding:'4px 9px',borderRadius:C.rp,border:'1px solid rgba(255,255,255,.35)',background:'rgba(0,0,0,.55)',color:'#fff',fontSize:10,cursor:'pointer',fontWeight:500,whiteSpace:'nowrap'}}>
+                      <TD size={9}/>Remove match
+                    </button>
+                  </div>}
+                  {enriched&&isHov&&isRemoved&&<div style={{position:'absolute',inset:0,background:'rgba(0,0,0,.35)',display:'flex',alignItems:'center',justifyContent:'center'}}>
+                    <button onClick={e=>{e.stopPropagation();toggleRemove(i);}} style={{display:'flex',alignItems:'center',gap:3,padding:'4px 9px',borderRadius:C.rp,border:`1px solid ${C.gr}`,background:C.grD,color:C.grT,fontSize:10,cursor:'pointer',fontWeight:500,whiteSpace:'nowrap'}}>
+                      <CK size={9}/>Restore
+                    </button>
+                  </div>}
+                </div>
+                {/* Engagement stats — shown in output 2 */}
+                {enriched&&<div style={{padding:'4px 6px',background:'#fff',display:'flex',gap:6,justifyContent:'space-between'}}>
+                  <span style={{fontSize:9.5,color:C.tm,display:'flex',alignItems:'center',gap:2}}>❤️ {post.stats.likes}</span>
+                  <span style={{fontSize:9.5,color:C.tm,display:'flex',alignItems:'center',gap:2}}>💬 {post.stats.comments}</span>
+                  <span style={{fontSize:9.5,color:C.tm,display:'flex',alignItems:'center',gap:2}}>👁 {post.stats.views}</span>
+                </div>}
+              </div>;
+            })}
+          </div>
+          <div style={{padding:'8px 0 2px',fontSize:11,color:C.tm,lineHeight:1.5}}>
+            {enriched?`Removing a matched post updates the creator's score. Feedback saved to `:'Content shown is from connected social channels. Run content enrichment to see matched posts.'}
+            {enriched&&<code style={{fontSize:10,background:C.surH,padding:'1px 4px',borderRadius:3}}>post_curation_signals</code>}
+            {enriched&&'.'}
+          </div>
+        </div>
+      </div>
+      <div style={{padding:'11px 16px',borderTop:`1px solid ${C.bd}`,flexShrink:0}}>
+        <Btn ch={inL?<><XX size={11}/>Remove from shortlist</>:<><PL size={11}/>Add to shortlist</>} full v={inL?'secondary':'primary'} onClick={onTog}/>
+      </div>
+    </div>
+  </div>;
+};
+
+// ─── MODE SCREEN ─────────────────────────────────────────────
+// Illustration: AI brief — floating document with sparkle rays and result rows
+const IlluBrief=()=>(
+  <svg viewBox="0 0 280 160" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:'100%',height:'100%'}}>
+    <defs>
+      <linearGradient id="bgBrief" x1="0" y1="0" x2="280" y2="160" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#FAF5FF"/>
+        <stop offset="100%" stopColor="#F3EAFF"/>
+      </linearGradient>
+      <linearGradient id="docFill" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+        <stop offset="0%" stopColor="#fff"/>
+        <stop offset="100%" stopColor="#F8F0FF"/>
+      </linearGradient>
+      <linearGradient id="rowGrad" x1="0" y1="0" x2="1" y2="0" gradientUnits="objectBoundingBox">
+        <stop offset="0%" stopColor="#C855FF" stopOpacity="0.12"/>
+        <stop offset="100%" stopColor="#C855FF" stopOpacity="0.04"/>
+      </linearGradient>
+      <filter id="softShadow" x="-10%" y="-10%" width="120%" height="130%">
+        <feDropShadow dx="0" dy="3" stdDeviation="6" floodColor="#C855FF" floodOpacity="0.12"/>
+      </filter>
+      <filter id="cardShadow" x="-5%" y="-5%" width="115%" height="125%">
+        <feDropShadow dx="0" dy="2" stdDeviation="4" floodColor="#7B2FBE" floodOpacity="0.1"/>
+      </filter>
+    </defs>
+    <rect width="280" height="160" fill="url(#bgBrief)" rx="0"/>
+    {/* Soft background blobs */}
+    <ellipse cx="60" cy="50" rx="55" ry="40" fill="#C855FF" fillOpacity="0.06"/>
+    <ellipse cx="230" cy="110" rx="45" ry="35" fill="#9B1FD4" fillOpacity="0.05"/>
+    {/* Document card */}
+    <rect x="28" y="18" width="90" height="118" rx="9" fill="url(#docFill)" filter="url(#softShadow)" stroke="#E8D5FF" strokeWidth="1"/>
+    {/* Doc header bar */}
+    <rect x="28" y="18" width="90" height="22" rx="9" fill="#C855FF" fillOpacity="0.08"/>
+    <rect x="28" y="30" width="90" height="10" rx="0" fill="#C855FF" fillOpacity="0.08"/>
+    <circle cx="39" cy="29" r="3.5" fill="#C855FF" fillOpacity="0.35"/>
+    <circle cx="50" cy="29" r="3.5" fill="#C855FF" fillOpacity="0.2"/>
+    <circle cx="61" cy="29" r="3.5" fill="#C855FF" fillOpacity="0.12"/>
+    {/* Content lines */}
+    <rect x="38" y="50" width="52" height="3" rx="1.5" fill="#C855FF" fillOpacity="0.4"/>
+    <rect x="38" y="57" width="62" height="2.5" rx="1.2" fill="#C855FF" fillOpacity="0.18"/>
+    <rect x="38" y="63" width="55" height="2.5" rx="1.2" fill="#C855FF" fillOpacity="0.14"/>
+    <rect x="38" y="69" width="58" height="2.5" rx="1.2" fill="#C855FF" fillOpacity="0.14"/>
+    {/* Attribute chips */}
+    <rect x="38" y="80" width="28" height="9" rx="4.5" fill="#C855FF" fillOpacity="0.14" stroke="#C855FF" strokeOpacity="0.3" strokeWidth="0.75"/>
+    <rect x="70" y="80" width="22" height="9" rx="4.5" fill="#C855FF" fillOpacity="0.1" stroke="#C855FF" strokeOpacity="0.22" strokeWidth="0.75"/>
+    <rect x="38" y="93" width="32" height="9" rx="4.5" fill="#C855FF" fillOpacity="0.1" stroke="#C855FF" strokeOpacity="0.2" strokeWidth="0.75"/>
+    <rect x="74" y="93" width="20" height="9" rx="4.5" fill="#C855FF" fillOpacity="0.07" stroke="#C855FF" strokeOpacity="0.15" strokeWidth="0.75"/>
+    <rect x="38" y="106" width="25" height="9" rx="4.5" fill="#C855FF" fillOpacity="0.07" stroke="#C855FF" strokeOpacity="0.15" strokeWidth="0.75"/>
+    <rect x="67" y="106" width="18" height="9" rx="4.5" fill="#C855FF" fillOpacity="0.05" stroke="#C855FF" strokeOpacity="0.12" strokeWidth="0.75"/>
+    {/* Sparkle star */}
+    <path d="M140 36 L141.8 30.5 L143.6 36 L149 38 L143.6 40 L141.8 45.5 L140 40 L134.5 38Z" fill="#C855FF" fillOpacity="0.7"/>
+    <path d="M158 110 L159 107 L160 110 L163 111 L160 112 L159 115 L158 112 L155 111Z" fill="#C855FF" fillOpacity="0.35"/>
+    {/* Arrow connector */}
+    <path d="M124 88 Q135 88 142 88" stroke="#C855FF" strokeOpacity="0.4" strokeWidth="1.5" strokeDasharray="3 2.5" strokeLinecap="round"/>
+    <polygon points="141,85.5 147,88 141,90.5" fill="#C855FF" fillOpacity="0.45"/>
+    {/* Result rows */}
+    {[0,1,2].map(i=>(
+      <g key={i}>
+        <rect x="151" y={60+i*28} width="105" height="22" rx="6" fill="white" filter="url(#cardShadow)" stroke="#EDD5FF" strokeWidth="0.75"/>
+        <circle cx="163" cy={71+i*28} r="6" fill="#C855FF" fillOpacity={0.22-i*0.04}/>
+        <rect x="173" y={67+i*28} width="38" height="3" rx="1.5" fill="#C855FF" fillOpacity={0.3-i*0.05}/>
+        <rect x="173" y={73+i*28} width="26" height="2.5" rx="1" fill="#C855FF" fillOpacity={0.18-i*0.04}/>
+        <rect x="228" y={68+i*28} width="22" height="6" rx="3" fill={i===0?"#22C55E":i===1?"#C855FF":"#F59E0B"} fillOpacity={i===0?0.2:0.18}/>
+        <rect x="228" y={68+i*28} width="22" height="6" rx="3" stroke={i===0?"#22C55E":i===1?"#C855FF":"#F59E0B"} strokeOpacity="0.35" strokeWidth="0.5" fill="none"/>
+      </g>
+    ))}
+    {/* Decorative dots */}
+    <circle cx="22" cy="130" r="3" fill="#C855FF" fillOpacity="0.15"/>
+    <circle cx="258" cy="25" r="2.5" fill="#C855FF" fillOpacity="0.2"/>
+    <circle cx="145" cy="145" r="2" fill="#9B1FD4" fillOpacity="0.18"/>
+    <circle cx="268" cy="140" r="1.5" fill="#C855FF" fillOpacity="0.15"/>
+  </svg>
+);
+
+const IlluManual=()=>(
+  <svg viewBox="0 0 280 160" fill="none" xmlns="http://www.w3.org/2000/svg" style={{width:'100%',height:'100%'}}>
+    <defs>
+      <linearGradient id="bgManual" x1="0" y1="0" x2="280" y2="160" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stopColor="#EEF3FF"/>
+        <stop offset="100%" stopColor="#E8F0FF"/>
+      </linearGradient>
+      <filter id="srchShadow" x="-5%" y="-10%" width="115%" height="140%">
+        <feDropShadow dx="0" dy="2" stdDeviation="5" floodColor="#4A7CFF" floodOpacity="0.12"/>
+      </filter>
+      <filter id="tileShadow" x="-5%" y="-5%" width="120%" height="130%">
+        <feDropShadow dx="0" dy="2" stdDeviation="4" floodColor="#2952CC" floodOpacity="0.09"/>
+      </filter>
+    </defs>
+    <rect width="280" height="160" fill="url(#bgManual)" rx="0"/>
+    {/* Background blobs */}
+    <ellipse cx="55" cy="80" rx="50" ry="45" fill="#4A7CFF" fillOpacity="0.06"/>
+    <ellipse cx="235" cy="50" rx="42" ry="32" fill="#2952CC" fillOpacity="0.05"/>
+    <ellipse cx="200" cy="140" rx="38" ry="25" fill="#4A7CFF" fillOpacity="0.05"/>
+    {/* Search bar */}
+    <rect x="24" y="16" width="232" height="26" rx="7" fill="white" filter="url(#srchShadow)" stroke="#C8D8FF" strokeWidth="0.75"/>
+    <circle cx="38" cy="29" r="6.5" stroke="#4A7CFF" strokeWidth="1.5" strokeOpacity="0.6" fill="none"/>
+    <line x1="43" y1="34" x2="47" y2="38" stroke="#4A7CFF" strokeWidth="2" strokeLinecap="round" strokeOpacity="0.6"/>
+    <rect x="52" y="25.5" width="1.5" height="7" rx="0.75" fill="#4A7CFF" fillOpacity="0.5"/>
+    <rect x="56" y="27" width="55" height="4" rx="2" fill="#4A7CFF" fillOpacity="0.12"/>
+    {/* Active filter chips */}
+    <rect x="120" y="23" width="32" height="12" rx="6" fill="#4A7CFF" fillOpacity="0.15" stroke="#4A7CFF" strokeOpacity="0.3" strokeWidth="0.75"/>
+    <rect x="156" y="23" width="26" height="12" rx="6" fill="#4A7CFF" fillOpacity="0.1" stroke="#4A7CFF" strokeOpacity="0.22" strokeWidth="0.75"/>
+    <rect x="186" y="23" width="22" height="12" rx="6" fill="#4A7CFF" fillOpacity="0.08" stroke="#4A7CFF" strokeOpacity="0.18" strokeWidth="0.75"/>
+    {/* Filter panel */}
+    <rect x="24" y="52" width="66" height="98" rx="7" fill="white" filter="url(#tileShadow)" stroke="#C8D8FF" strokeWidth="0.75"/>
+    <rect x="32" y="60" width="36" height="3" rx="1.5" fill="#4A7CFF" fillOpacity="0.45"/>
+    {/* Sliders */}
+    {[72,84,96].map((y,i)=>(
+      <g key={i}>
+        <rect x="32" y={y} width="48" height="2" rx="1" fill="#4A7CFF" fillOpacity="0.15"/>
+        <rect x="32" y={y} width={[30,38,20][i]} height="2" rx="1" fill="#4A7CFF" fillOpacity="0.55"/>
+        <circle cx={32+[30,38,20][i]} cy={y+1} r="4" fill="#4A7CFF" fillOpacity="0.85"/>
+      </g>
+    ))}
+    <rect x="32" y="108" width="22" height="8" rx="4" fill="#4A7CFF" fillOpacity="0.12" stroke="#4A7CFF" strokeOpacity="0.25" strokeWidth="0.5"/>
+    <rect x="57" y="108" width="16" height="8" rx="4" fill="#4A7CFF" fillOpacity="0.08" stroke="#4A7CFF" strokeOpacity="0.18" strokeWidth="0.5"/>
+    <rect x="32" y="120" width="28" height="8" rx="4" fill="#4A7CFF" fillOpacity="0.08" stroke="#4A7CFF" strokeOpacity="0.15" strokeWidth="0.5"/>
+    {/* Creator tile grid 2x2 */}
+    {[[98,52],[167,52],[98,110],[167,110]].map(([x,y],i)=>(
+      <g key={i}>
+        <rect x={x} y={y} width="62" height="52" rx="7" fill="white" filter="url(#tileShadow)" stroke="#C8D8FF" strokeWidth="0.75"/>
+        {/* Image area */}
+        <rect x={x+6} y={y+7} width="22" height="22" rx="4" fill="#4A7CFF" fillOpacity={0.1-i*0.015}/>
+        <circle cx={x+17} cy={y+18} r="7" fill="#4A7CFF" fillOpacity={0.22-i*0.03}/>
+        {/* Thumb strips */}
+        <rect x={x+31} y={y+7} width="25" height="9" rx="2.5" fill="#4A7CFF" fillOpacity={0.1-i*0.01}/>
+        <rect x={x+31} y={y+19} width="25" height="9" rx="2.5" fill="#4A7CFF" fillOpacity={0.07-i*0.01}/>
+        {/* Name + sub line */}
+        <rect x={x+6} y={y+34} width="30" height="3" rx="1.5" fill="#4A7CFF" fillOpacity={0.3-i*0.04}/>
+        <rect x={x+6} y={y+40} width="20" height="2.5" rx="1" fill="#4A7CFF" fillOpacity={0.18-i*0.03}/>
+        {/* Add button */}
+        <rect x={x+37} y={y+38} width="19" height="8" rx="4" fill="#4A7CFF" fillOpacity={i===0?0.18:0.1} stroke="#4A7CFF" strokeOpacity={i===0?0.35:0.2} strokeWidth="0.5"/>
+      </g>
+    ))}
+    {/* Decorative dots */}
+    <circle cx="260" cy="148" r="3" fill="#4A7CFF" fillOpacity="0.15"/>
+    <circle cx="18" cy="145" r="2.5" fill="#4A7CFF" fillOpacity="0.18"/>
+    <circle cx="92" cy="40" r="2" fill="#2952CC" fillOpacity="0.2"/>
+    <circle cx="265" cy="80" r="2" fill="#4A7CFF" fillOpacity="0.15"/>
+  </svg>
+);
+const ModeScreen=({onSel})=>{
+  const stats=[];
+  const cards=[
+    {m:'brief',tag:'Recommended',title:'Recommendations via brief',desc:'Paste a Salesforce URL. Atlas reads the brief, detects all campaign attributes, and returns a scored, tiered creator list.',steps:['Parse Salesforce brief','Review detected attributes','Get scored results'],cta:'Get AI recommendations',grad:'#FFFFFF',accent:'#C855FF',accentDim:'rgba(200,85,255,.08)',border:'#EDD5FF',hoverBorder:'#C855FF',ill:<IlluBrief/>},
+    {m:'manual',tag:'Advanced',title:'Manual search & filter',desc:'Filter the full creator network by platform, followers, ER, location, ethnicity, language, niche and lifestyle signals.',steps:['Set filters','Browse 41K+ creators','Shortlist creators'],cta:'Open search & filters',grad:'#FFFFFF',accent:'#4A7CFF',accentDim:'rgba(74,124,255,.08)',border:'#C8D8FF',hoverBorder:'#4A7CFF',ill:<IlluManual/>},
+  ];
+  return <div style={{flex:1,overflowY:'auto',padding:'26px 28px'}} className="fade">
+    <div style={{marginBottom:18}}>
+      <h1 style={{fontSize:18,fontWeight:700,letterSpacing:'-0.4px',marginBottom:3}}>Creator search</h1>
+      <p style={{fontSize:12.5,color:C.ts}}>Find and match creators for your campaign brief.</p>
+    </div>
+    {/* Mode cards */}
+    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14,maxWidth:620}}>
+      {cards.map(x=>(
+        <div key={x.m} onClick={()=>onSel(x.m)}
+          style={{background:x.grad,borderRadius:14,cursor:'pointer',transition:'all .18s',overflow:'hidden',border:`1px solid ${x.border}`,display:'flex',flexDirection:'column'}}
+          onMouseEnter={e=>{e.currentTarget.style.borderColor=x.hoverBorder;e.currentTarget.style.boxShadow=`0 8px 32px ${x.accentDim}`;e.currentTarget.style.transform='translateY(-2px)';}}
+          onMouseLeave={e=>{e.currentTarget.style.borderColor=x.border;e.currentTarget.style.boxShadow='none';e.currentTarget.style.transform='translateY(0)';}}>
+          {/* Illustration area */}
+          <div style={{height:140,position:'relative',overflow:'hidden'}}>
+            {x.ill}
+            {/* Tag badge */}
+            <div style={{position:'absolute',top:12,right:12,fontSize:10,fontWeight:600,padding:'3px 9px',borderRadius:C.rp,background:x.accentDim,color:x.accent,border:`1px solid ${x.border}`,backdropFilter:'blur(4px)'}}>
+              {x.tag}
+            </div>
+          </div>
+          {/* Content */}
+          <div style={{padding:'18px 20px 20px',flex:1,display:'flex',flexDirection:'column'}}>
+            <div style={{fontSize:14,fontWeight:700,color:C.tx,marginBottom:6,letterSpacing:'-0.3px'}}>{x.title}</div>
+            <div style={{fontSize:12,color:C.ts,lineHeight:1.65,marginBottom:16,flex:1}}>{x.desc}</div>
+            <div style={{display:'flex',flexDirection:'column',gap:6,marginBottom:18}}>
+              {x.steps.map((s,i)=>(
+                <div key={i} style={{display:'flex',alignItems:'center',gap:8,fontSize:11.5,color:C.ts}}>
+                  <div style={{width:17,height:17,borderRadius:'50%',background:x.accentDim,border:`1px solid ${x.border}`,color:x.accent,fontSize:9,fontWeight:700,display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>{i+1}</div>
+                  {s}
+                </div>
+              ))}
+            </div>
+            <div style={{display:'inline-flex',alignItems:'center',gap:5,fontSize:12.5,fontWeight:600,color:x.accent}}>
+              {x.cta}
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>;
+};
+
+// ─── BRIEF INPUT ─────────────────────────────────────────────
+const BriefInput=({onNext})=>{
+  const [mode,setMode]=useState('sfdc');
+  const [url,setUrl]=useState('');
+  const [fileLoaded,setFileLoaded]=useState(false);
+  const [loading,setLoading]=useState(false);
+  const submit=()=>{if(!url&&!fileLoaded)return;setLoading(true);setTimeout(()=>{setLoading(false);onNext();},1300);};
+  return <div style={{flex:1,overflowY:'auto',padding:'26px 28px'}} className="fade">
+    <h1 style={{fontSize:18,fontWeight:700,marginBottom:3}}>Recommendations via brief</h1>
+    <p style={{fontSize:12.5,color:C.ts,marginBottom:20}}>Upload your campaign requirements. Atlas will parse and surface matched creators.</p>
+    <div style={{maxWidth:520,background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rl,padding:'20px'}}>
+      <div style={{display:'flex',border:`1px solid ${C.bd}`,borderRadius:C.r,overflow:'hidden',marginBottom:18,width:'fit-content'}}>
+        {[['sfdc','Salesforce URL'],['pdf','Upload PDF']].map(([m,l])=><div key={m} onClick={()=>setMode(m)} style={{padding:'6px 14px',fontSize:12,fontWeight:mode===m?600:400,background:mode===m?C.br:'transparent',color:mode===m?'#fff':C.ts,cursor:'pointer',transition:'all .12s'}}>{l}</div>)}
+      </div>
+      {mode==='sfdc'&&<>
+        <div style={{fontSize:11,fontWeight:600,color:C.ts,marginBottom:6,textTransform:'uppercase',letterSpacing:'0.5px'}}>Campaign request URL</div>
+        <div style={{background:C.surH,border:`1px solid ${url?C.br:C.bd}`,borderRadius:C.r,padding:'8px 11px',display:'flex',gap:6,alignItems:'center',marginBottom:10,transition:'border-color .15s'}}>
+          <LI size={13} color={url?C.br:C.tm}/>
+          <input value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://hashtagpaid.lightning.force.com/lightning/r/..." style={{background:'transparent',border:'none',outline:'none',color:C.tx,fontSize:12.5,flex:1}}/>
+          {url&&<CK size={12} color={C.gr}/>}
+        </div>
+        <div style={{background:C.surH,borderRadius:C.r,padding:'10px 12px',fontSize:11,color:C.ts,lineHeight:1.6}}>
+          <div style={{fontWeight:600,color:C.tx,marginBottom:5}}>Fields Atlas reads:</div>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'2px 12px'}}>
+            {['Creator gender & age','Location & market','Follower range','Content categories','Posting language','Audience % targets','Ethnicity requirements','Brand collab history','Campaign start date','Exclusivity window','Qualifiers (kids, pets…)','Compensation type'].map(f=>(
+              <div key={f} style={{display:'flex',alignItems:'center',gap:5,fontSize:10.5,color:C.ts}}>
+                <div style={{width:3,height:3,borderRadius:'50%',background:C.br,flexShrink:0}}/>{f}
+              </div>
+            ))}
+          </div>
+        </div>
+      </>}
+      {mode==='pdf'&&<>
+        <div style={{fontSize:11,fontWeight:600,color:C.ts,marginBottom:6,textTransform:'uppercase',letterSpacing:'0.5px'}}>Upload brief PDF</div>
+        <div onClick={()=>{setFileLoaded(true);setUrl('brief.pdf');}} style={{border:`1.5px dashed ${fileLoaded?C.gr:C.bdH}`,borderRadius:C.r,padding:'20px',textAlign:'center',background:fileLoaded?C.grD:'#FAFAFA',cursor:'pointer',transition:'all .18s',marginBottom:12}}>
+          {fileLoaded?<div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:7,color:C.grT,fontSize:12.5,fontWeight:500}}><CK size={13}/>Hersheys_Social_Influence_Immersion_Day.pdf</div>:<><UP size={16} color={C.tm} style={{margin:'0 auto 7px'}}/><div style={{fontSize:12.5,color:C.ts}}>Drop PDF or click to upload</div></>}
+        </div>
+      </>}
+      <div style={{marginTop:16,display:'flex',gap:9,alignItems:'center'}}>
+        <Btn ch={loading?'Parsing brief…':<><ZP size={12}/>Parse & continue</>} onClick={submit} dis={!url&&!fileLoaded}/>
+      </div>
+    </div>
+  </div>;
+};
+
+// ─── TOKENS REVIEW ───────────────────────────────────────────
+const ScoreSliders=()=>{
+  const DIMS=[
+    {key:'fol',label:'Follower range match',max:30,hint:'Within range → +30 pts · Below min → +10 pts · Above max → +15 pts'},
+    {key:'qual',label:'Qualitative signals',max:30,hint:'Typeform + enrichment → +30 · Either alone → +15 pts · No match → 0'},
+    {key:'cat',label:'Category match',max:20,hint:'2+ categories → +20 pts · 1 match → +10 pts · No match → 0'},
+    {key:'er',label:'Engagement rate',max:20,hint:'ER ≥ 5% → +20 pts · ≥ 3% → +10 pts · Below → 0'},
+  ];
+  const [vals,setVals]=useState({fol:30,qual:30,cat:20,er:20});
+  const setV=(k,v)=>setVals(p=>({...p,[k]:parseInt(v)}));
+  const total=Object.values(vals).reduce((a,b)=>a+b,0);
+  return <div style={{background:C.brD,border:`1px solid ${C.br}22`,borderRadius:C.r,padding:'12px 14px',marginBottom:12}}>
+    <div style={{fontSize:10.5,fontWeight:600,color:C.brT,textTransform:'uppercase',letterSpacing:'0.5px',marginBottom:10,display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+      <span>Match score weights</span>
+      <span style={{fontSize:11,fontWeight:500,color:C.tm,textTransform:'none',letterSpacing:0}}>Adjust per dimension · out of {total} pts</span>
+    </div>
+    {DIMS.map((d,di)=>{
+      const val=vals[d.key];
+      const pct=Math.round((val/d.max)*100);
+      return <div key={d.key} style={{marginBottom:di<3?12:0}}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:4}}>
+          <div style={{fontSize:12,fontWeight:600,color:C.tx}}>{d.label}</div>
+          <div style={{display:'flex',alignItems:'center',gap:6}}>
+            <div style={{fontSize:11,color:C.tm}}>up to</div>
+            <div style={{fontSize:13,fontWeight:700,color:C.brT,minWidth:28,textAlign:'right'}}>{val}</div>
+            <div style={{fontSize:11,color:C.tm}}>pts</div>
+          </div>
+        </div>
+        <input type="range" min={0} max={d.max} step={5} value={val} onChange={e=>setV(d.key,e.target.value)}
+          style={{width:'100%',accentColor:C.br,height:3,cursor:'pointer',marginBottom:4}}/>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+          <div style={{fontSize:10.5,color:C.tm,lineHeight:1.4}}>{d.hint}</div>
+          <div style={{fontSize:10,fontWeight:600,padding:'1px 6px',borderRadius:C.rp,background:pct>=80?C.brD:C.surH,color:pct>=80?C.brT:C.tm,flexShrink:0,marginLeft:8}}>{pct}%</div>
+        </div>
+        {di<3&&<div style={{height:1,background:`${C.br}18`,marginTop:10}}/>}
+      </div>;
+    })}
+    <div style={{marginTop:10,padding:'7px 10px',background:'rgba(200,85,255,.06)',borderRadius:C.rs,display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+      <div style={{fontSize:11.5,color:C.ts,fontWeight:500}}>Total possible score</div>
+      <div style={{fontSize:14,fontWeight:700,color:C.brT}}>{total} pts</div>
+    </div>
+  </div>;
+};
+
+const TokensReview=({onRun})=>{
+  // Platform data tokens with importance weights (Threshold Sets)
+  const [pt,setPt]=useState([
+    {id:1,k:'Gender',v:'Female',w:1.5},
+    {id:2,k:'Age',v:'Between 25 and 34',w:1.0},
+    {id:3,k:'Location',v:'Ontario, Canada',w:2.0},
+    {id:4,k:'Ethnicity',v:'East Asian, South Asian',w:2.0},
+    {id:5,k:'Relationship status',v:'Single or partnered',w:0.5},
+    {id:6,k:'Instagram followers',v:'50K–300K',w:1.5},
+    {id:7,k:'TikTok followers',v:'50K–250K',w:1.0},
+    {id:8,k:'Engagement rate',v:'≥ 3%',w:1.0},
+    {id:9,k:'Posting language',v:'English, French',w:1.5},
+    {id:10,k:'Categories',v:'Lifestyle, Beauty & Makeup',w:1.5},
+    {id:11,k:'Brands',v:'Have worked with Nespresso, Virgin Voyages',w:1.0},
+  ]);
+  // Content enrichment tokens — single label only (plain language)
+  const [et,setEt]=useState([
+    {id:12,k:'TikTok bio contains "lifestyle" or "beauty"'},
+    {id:13,k:'Has a cat or dog'},
+    {id:14,k:'Has children (any age)'},
+    {id:15,k:'Polished lifestyle UGC content quality'},
+  ]);
+  const [addTxt,setAddTxt]=useState('');
+  const [editPtId,setEditPtId]=useState(null);const [editPtV,setEditPtV]=useState('');
+  const [editEtId,setEditEtId]=useState(null);const [editEtV,setEditEtV]=useState('');
+  const [showWeights,setShowWeights]=useState(true);
+
+  const remPt=(id)=>setPt(t=>t.filter(x=>x.id!==id));
+  const remEt=(id)=>setEt(t=>t.filter(x=>x.id!==id));
+  const setW=(id,w)=>setPt(t=>t.map(x=>x.id===id?{...x,w:parseFloat(w)}:x));
+  const savePtEdit=()=>{setPt(t=>t.map(x=>x.id===editPtId?{...x,v:editPtV}:x));setEditPtId(null);};
+  const saveEtEdit=()=>{setEt(t=>t.map(x=>x.id===editEtId?{...x,k:editEtV}:x));setEditEtId(null);};
+  const addEt=()=>{if(!addTxt.trim())return;setEt(p=>[...p,{id:Date.now(),k:addTxt}]);setAddTxt('');};
+
+  const wLabel=(w)=>w>=2?'High':w>=1?'Medium':'Low';
+  const wColor=(w)=>w>=2?C.brT:w>=1?C.ts:C.tm;
+
+  return <div style={{flex:1,overflowY:'auto',padding:'26px 28px'}} className="fade">
+    <h1 style={{fontSize:18,fontWeight:700,marginBottom:3}}>Review detected attributes</h1>
+    <p style={{fontSize:12.5,color:C.ts,marginBottom:7}}>Atlas detected these attributes from the Salesforce form. Verify before running — edit, delete or add anything missing.</p>
+    <div style={{display:'flex',alignItems:'center',gap:7,marginBottom:16,padding:'7px 11px',background:C.grD,border:`1px solid ${C.gr}22`,borderRadius:C.r}}>
+      <CK size={12} color={C.gr}/><span style={{fontSize:12,color:C.grT}}>Parsed from: <strong>Hershey&apos;s Social Influence Immersion Day — Salesforce</strong></span>
+    </div>
+    <div style={{maxWidth:660}}>
+
+      {/* ── PLATFORM DATA + THRESHOLD SLIDERS ── */}
+      <div style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rl,padding:'16px',marginBottom:10}}>
+        <div style={{display:'flex',alignItems:'flex-start',gap:8,marginBottom:12}}>
+          <div style={{width:7,height:7,borderRadius:'50%',background:C.gr,flexShrink:0,marginTop:5}}/>
+          <div style={{flex:1}}>
+            <div style={{fontSize:12.5,fontWeight:600,color:C.tx,marginBottom:2}}>Will match from platform data</div>
+            <div style={{fontSize:11.5,color:C.tm}}>Exists in BigQuery + Typeform data</div>
+          </div>
+          <div style={{display:'flex',gap:6,alignItems:'center'}}>
+            <Bdg l={`${pt.length} attributes`} co={C.grT} bg={C.grD} sm/>
+            <button onClick={()=>setShowWeights(p=>!p)} style={{fontSize:11,color:C.tm,background:'transparent',border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'2px 8px',cursor:'pointer',display:'flex',alignItems:'center',gap:4}}>
+              <SL size={10}/>{showWeights?'Hide':'Show'} importance
+            </button>
+          </div>
+        </div>
+        {/* Match score sliders — weight per scoring dimension */}
+        {showWeights&&<ScoreSliders/>}
+        {/* Attribute rows with weight sliders */}
+        {pt.map(tok=>(
+          <div key={tok.id} style={{marginBottom:8,padding:'10px 12px',background:editPtId===tok.id?C.brD:C.surH,borderRadius:C.r,border:`1px solid ${editPtId===tok.id?C.br:C.bd}`,transition:'all .12s'}}>
+            <div style={{display:'flex',alignItems:'center',gap:7,marginBottom:showWeights?8:0}}>
+              <div style={{fontSize:11.5,fontWeight:600,color:C.ts,minWidth:140,flexShrink:0}}>{tok.k}</div>
+              {editPtId===tok.id?(
+                <div style={{flex:1,display:'flex',gap:5,alignItems:'center'}}>
+                  <input autoFocus value={editPtV} onChange={e=>setEditPtV(e.target.value)} onKeyDown={e=>e.key==='Enter'&&savePtEdit()} style={{flex:1,background:'#fff',border:`1px solid ${C.br}`,borderRadius:C.rs,padding:'4px 8px',fontSize:12,outline:'none',color:C.tx}}/>
+                  <button onClick={savePtEdit} style={{background:C.br,color:'#fff',border:'none',borderRadius:C.rs,padding:'4px 9px',fontSize:11,cursor:'pointer',fontWeight:500}}>Save</button>
+                  <button onClick={()=>setEditPtId(null)} style={{background:'transparent',border:'none',color:C.tm,cursor:'pointer',padding:'2px',display:'flex'}}><XX size={11}/></button>
+                </div>
+              ):(
+                <>
+                  <div style={{flex:1,fontSize:12,color:C.tx}}>{tok.v}</div>
+                  {showWeights&&<div style={{fontSize:11,fontWeight:600,color:wColor(tok.w),minWidth:46,textAlign:'right'}}>{wLabel(tok.w)}</div>}
+                  <div style={{display:'flex',gap:3}}>
+                    <button onClick={()=>{setEditPtId(tok.id);setEditPtV(tok.v);}} style={{background:'transparent',border:'none',color:C.tm,cursor:'pointer',padding:3,display:'flex'}}><PN size={11}/></button>
+                    <button onClick={()=>remPt(tok.id)} style={{background:'transparent',border:'none',color:C.tm,cursor:'pointer',padding:3,display:'flex'}}><XX size={11}/></button>
+                  </div>
+                </>
+              )}
+            </div>
+            {showWeights&&editPtId!==tok.id&&<div style={{display:'flex',alignItems:'center',gap:10,paddingLeft:0}}>
+              <div style={{fontSize:10,color:C.tm,width:46,flexShrink:0}}>Weight</div>
+              <input type="range" min="0" max="3" step="0.5" value={tok.w} onChange={e=>setW(tok.id,e.target.value)} style={{flex:1,accentColor:C.br,height:3,cursor:'pointer'}}/>
+              <div style={{fontSize:11.5,fontWeight:600,color:C.brT,width:28,textAlign:'right'}}>{tok.w}</div>
+            </div>}
+          </div>
+        ))}
+      </div>
+
+      {/* ── CONTENT ENRICHMENT — single label column ── */}
+      <div style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rl,padding:'16px',marginBottom:10}}>
+        <div style={{display:'flex',alignItems:'flex-start',gap:8,marginBottom:12}}>
+          <div style={{width:7,height:7,borderRadius:'50%',background:C.am,flexShrink:0,marginTop:5}}/>
+          <div style={{flex:1}}>
+            <div style={{fontSize:12.5,fontWeight:600,color:C.tx,marginBottom:2}}>Will need content enrichment</div>
+            <div style={{fontSize:11.5,color:C.tm}}>Atlas will scan posts, captions and audio</div>
+          </div>
+          <Bdg l={`${et.length} attributes`} co={C.amT} bg={C.amD} sm/>
+        </div>
+        {et.map(tok=>(
+          <div key={tok.id} style={{display:'flex',alignItems:'center',gap:7,padding:'8px 10px',background:editEtId===tok.id?C.amD:C.surH,borderRadius:C.r,marginBottom:4,border:`1px solid ${editEtId===tok.id?C.am:C.bd}`,transition:'all .12s'}}>
+            {editEtId===tok.id?(
+              <div style={{flex:1,display:'flex',gap:5,alignItems:'center'}}>
+                <input autoFocus value={editEtV} onChange={e=>setEditEtV(e.target.value)} onKeyDown={e=>e.key==='Enter'&&saveEtEdit()} style={{flex:1,background:'#fff',border:`1px solid ${C.am}`,borderRadius:C.rs,padding:'5px 9px',fontSize:12.5,outline:'none',color:C.tx}}/>
+                <button onClick={saveEtEdit} style={{background:C.am,color:'#fff',border:'none',borderRadius:C.rs,padding:'4px 9px',fontSize:11,cursor:'pointer',fontWeight:500}}>Save</button>
+                <button onClick={()=>setEditEtId(null)} style={{background:'transparent',border:'none',color:C.tm,cursor:'pointer',padding:'2px',display:'flex'}}><XX size={11}/></button>
+              </div>
+            ):(
+              <>
+                <div style={{flex:1,fontSize:12.5,color:C.tx,fontWeight:400}}>{tok.k}</div>
+                <div style={{display:'flex',gap:3}}>
+                  <button onClick={()=>{setEditEtId(tok.id);setEditEtV(tok.k);}} style={{background:'transparent',border:'none',color:C.tm,cursor:'pointer',padding:3,display:'flex'}}><PN size={11}/></button>
+                  <button onClick={()=>remEt(tok.id)} style={{background:'transparent',border:'none',color:C.tm,cursor:'pointer',padding:3,display:'flex'}}><XX size={11}/></button>
+                </div>
+              </>
+            )}
+          </div>
+        ))}
+        {/* Add enrichment attribute inline */}
+        <div style={{marginTop:8,display:'flex',gap:7,alignItems:'center'}}>
+          <input value={addTxt} onChange={e=>setAddTxt(e.target.value)} onKeyDown={e=>e.key==='Enter'&&addEt()} placeholder="e.g. Creators that drive a Nissan car" style={{flex:1,background:C.surH,border:`1px solid ${addTxt?C.am:C.bd}`,borderRadius:C.r,padding:'7px 11px',fontSize:12.5,outline:'none',color:C.tx,transition:'border-color .15s'}}/>
+          <Btn ch={<><PL size={11}/>Add</>} sm onClick={addEt} dis={!addTxt.trim()}/>
+        </div>
+        {addTxt&&<div style={{marginTop:5,fontSize:11,color:C.amT,display:'flex',alignItems:'center',gap:4}}><SK size={10}/>Atlas will scan posts and captions for this</div>}
+      </div>
+
+      <div style={{display:'flex',gap:9,alignItems:'center',marginTop:8}}>
+        <Btn ch={<><ZP size={12}/>Confirm & run search</>} onClick={onRun}/>
+        <div style={{fontSize:11.5,color:C.tm}}>Searching {pt.length+et.length} attributes across 41,500+ creators</div>
+      </div>
+    </div>
+  </div>;
+};
+
+// ─── LOADING ─────────────────────────────────────────────────
+const LoadingScreen=({onDone})=>{
+  const [prog,setProg]=useState(0);
+  const steps=['Querying BigQuery creator data…','Matching quantitative attributes…','Cross-referencing Typeform signals…','Scoring and ranking creators…'];
+  useEffect(()=>{const iv=setInterval(()=>setProg(p=>{if(p>=100){clearInterval(iv);setTimeout(onDone,200);return 100;}return p+2;}),40);return()=>clearInterval(iv);},[]);
+  return <div style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center',flexDirection:'column',gap:16,padding:40}} className="fade">
+    <div style={{width:40,height:40,borderRadius:11,background:C.brD,display:'flex',alignItems:'center',justifyContent:'center',color:C.br}}><SK size={18}/></div>
+    <div style={{textAlign:'center'}}>
+      <div style={{fontSize:15,fontWeight:600,marginBottom:3}}>Running recommendations…</div>
+      <div style={{fontSize:12.5,color:C.ts,marginBottom:16}}>Parsing attributes · matching creators · scoring</div>
+      <div style={{width:260,height:3,background:C.bd,borderRadius:3,overflow:'hidden',margin:'0 auto'}}>
+        <div style={{width:`${prog}%`,height:'100%',background:C.br,borderRadius:3,transition:'width .06s'}}/>
+      </div>
+      <div style={{fontSize:11.5,color:C.tm,marginTop:5}}>{prog}%</div>
+    </div>
+    <div style={{display:'flex',flexDirection:'column',gap:5}}>
+      {steps.map((s,i)=><div key={i} style={{display:'flex',alignItems:'center',gap:6,fontSize:12,color:prog>(i+1)*25?C.gr:C.tm,transition:'color .3s'}}>
+        {prog>(i+1)*25?<CK size={11}/>:<div style={{width:11,height:11,borderRadius:'50%',border:`1.5px solid ${C.bd}`,flexShrink:0}}/>}{s}
+      </div>)}
+    </div>
+  </div>;
+};
+
+// ─── RESULTS TABLE ───────────────────────────────────────────
+const EnrichConfirm=({count,onConfirm,onCancel})=>{
+  const [attrs,setAttrs]=useState([
+    {id:1,icon:'🐾',label:'Has a cat or dog'},
+    {id:2,icon:'👶',label:'Has children (any age)'},
+    {id:3,icon:'🌿',label:'Polished lifestyle UGC content'},
+  ]);
+  const [newAttr,setNewAttr]=useState('');
+  const [editId,setEditId]=useState(null);
+  const [editVal,setEditVal]=useState('');
+  const rem=(id)=>setAttrs(p=>p.filter(a=>a.id!==id));
+  const add=()=>{if(!newAttr.trim())return;setAttrs(p=>[...p,{id:Date.now(),icon:'✏️',label:newAttr}]);setNewAttr('');};
+  const saveEdit=()=>{setAttrs(p=>p.map(a=>a.id===editId?{...a,label:editVal}:a));setEditId(null);};
+  return <div style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center',padding:40}} className="fade">
+    <div style={{maxWidth:500,width:'100%'}}>
+      <div style={{width:42,height:42,borderRadius:11,background:C.blD,display:'flex',alignItems:'center',justifyContent:'center',color:C.bl,marginBottom:16}}><ZP size={18}/></div>
+      <h2 style={{fontSize:17,fontWeight:700,marginBottom:6,letterSpacing:'-0.3px'}}>Run content enrichment</h2>
+      <p style={{fontSize:13,color:C.ts,marginBottom:20,lineHeight:1.6}}>Atlas will scan posts, captions, and audio for {count} creator{count>1?'s':''}. Review and edit what to scan for before starting.</p>
+      <div style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rl,padding:'16px',marginBottom:16}}>
+        <div style={{fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px',marginBottom:12}}>Attributes to scan for</div>
+        {attrs.map((a)=>(
+          <div key={a.id} style={{display:'flex',alignItems:'center',gap:10,padding:'8px 10px',borderRadius:C.r,marginBottom:4,background:editId===a.id?C.amD:C.surH,border:`1px solid ${editId===a.id?C.am:C.bd}`,transition:'all .12s'}}>
+            <div style={{fontSize:16,flexShrink:0}}>{a.icon}</div>
+            {editId===a.id?(
+              <div style={{flex:1,display:'flex',gap:6,alignItems:'center'}}>
+                <input autoFocus value={editVal} onChange={e=>setEditVal(e.target.value)} onKeyDown={e=>e.key==='Enter'&&saveEdit()} style={{flex:1,background:'#fff',border:`1px solid ${C.am}`,borderRadius:C.rs,padding:'5px 9px',fontSize:12.5,outline:'none',color:C.tx}}/>
+                <button onClick={saveEdit} style={{background:C.am,color:'#fff',border:'none',borderRadius:C.rs,padding:'4px 9px',fontSize:11,cursor:'pointer',fontWeight:500}}>Save</button>
+                <button onClick={()=>setEditId(null)} style={{background:'transparent',border:'none',color:C.tm,cursor:'pointer',display:'flex',padding:2}}><XX size={11}/></button>
+              </div>
+            ):(
+              <>
+                <div style={{flex:1,fontSize:12.5,color:C.tx}}>{a.label}</div>
+                <div style={{display:'flex',gap:4}}>
+                  <button onClick={()=>{setEditId(a.id);setEditVal(a.label);}} style={{background:'transparent',border:'none',color:C.tm,cursor:'pointer',padding:3,display:'flex'}}><PN size={11}/></button>
+                  <button onClick={()=>rem(a.id)} style={{background:'transparent',border:'none',color:C.tm,cursor:'pointer',padding:3,display:'flex'}}><XX size={11}/></button>
+                </div>
+              </>
+            )}
+          </div>
+        ))}
+        <div style={{marginTop:8,display:'flex',gap:7,alignItems:'center'}}>
+          <input value={newAttr} onChange={e=>setNewAttr(e.target.value)} onKeyDown={e=>e.key==='Enter'&&add()} placeholder="Add another attribute to scan for..." style={{flex:1,background:C.surH,border:`1px solid ${newAttr?C.am:C.bd}`,borderRadius:C.r,padding:'7px 11px',fontSize:12.5,outline:'none',color:C.tx,transition:'border-color .15s'}}/>
+          <Btn ch={<><PL size={11}/>Add</>} sm onClick={add} dis={!newAttr.trim()}/>
+        </div>
+      </div>
+      <div style={{background:C.blD,border:`1px solid ${C.bl}22`,borderRadius:C.r,padding:'10px 14px',marginBottom:20,fontSize:12,color:C.blT,lineHeight:1.5}}>
+        Scans photos, video frames, captions and audio transcripts. Results update each creator&apos;s match score.
+      </div>
+      <div style={{display:'flex',gap:10}}>
+        <Btn ch={<><ZP size={12}/>Start enrichment{count?` (${count})`:''}</>} onClick={onConfirm}/>
+        <Btn ch="Cancel" v="secondary" onClick={onCancel}/>
+      </div>
+    </div>
+  </div>;
+};
+
+const ResultsTable=()=>{
+  const [sl,setSl]=useState([1,2,3,6,12]);
+  const [removed,setRemoved]=useState([]);
+  const [drawer,setDrawer]=useState(null);
+  const [selected,setSelected]=useState([]);
+  const [viewMode,setViewMode]=useState('table');
+  const [enrichDone,setEnrichDone]=useState(false);
+  const [enrichLoading,setEnrichLoading]=useState(false);
+  const [enrichProg,setEnrichProg]=useState(0);
+  const [showEnrichConfirm,setShowEnrichConfirm]=useState(false);
+
+  const ENRICH_SUMMARY={
+    1:[{attr:'Pets',icon:'🐾',count:4},{attr:'Family lifestyle',icon:'🏠',count:6}],
+    2:[{attr:'Children',icon:'👶',count:5},{attr:'Home cooking',icon:'🍳',count:3}],
+    3:[{attr:'Pets',icon:'🐾',count:2},{attr:'Skincare routine',icon:'✨',count:7}],
+    4:[{attr:'Fashion editorial',icon:'👗',count:8}],
+    5:[{attr:'Lifestyle',icon:'🌿',count:4},{attr:'Children',icon:'👶',count:3}],
+    6:[{attr:'Pets',icon:'🐾',count:6},{attr:'Children',icon:'👶',count:4},{attr:'Home cooking',icon:'🍳',count:2}],
+    7:[{attr:'Pets',icon:'🐾',count:3},{attr:'Beauty',icon:'💄',count:9}],
+    8:[{attr:'Lifestyle',icon:'🌿',count:5},{attr:'Pets',icon:'🐾',count:2}],
+    9:[{attr:'Fashion editorial',icon:'👗',count:6},{attr:'Children',icon:'👶',count:2}],
+    10:[{attr:'Fashion',icon:'👗',count:7},{attr:'Beauty',icon:'💄',count:4}],
+    11:[{attr:'Beauty',icon:'💄',count:5},{attr:'Fashion',icon:'👗',count:3}],
+    12:[{attr:'Children',icon:'👶',count:6},{attr:'Pets',icon:'🐾',count:3}],
+    13:[{attr:'Fashion editorial',icon:'👗',count:9},{attr:'Beauty',icon:'💄',count:4}],
+    14:[{attr:'Fitness',icon:'💪',count:8},{attr:'Wellness',icon:'🧘',count:3}],
+    15:[{attr:'Children',icon:'👶',count:7},{attr:'Home cooking',icon:'🍳',count:5}],
+    16:[{attr:'Fitness',icon:'💪',count:6},{attr:'Pets',icon:'🐾',count:2}],
+    17:[{attr:'Fashion',icon:'👗',count:5}],
+    18:[{attr:'Beauty',icon:'💄',count:6},{attr:'Pets',icon:'🐾',count:2}],
+    19:[{attr:'Fitness',icon:'💪',count:7},{attr:'Pets',icon:'🐾',count:3}],
+    20:[{attr:'Beauty',icon:'💄',count:4}],
+  };
+
+  const toggle=(id)=>setSl(p=>p.includes(id)?p.filter(x=>x!==id):[...p,id]);
+  const remove=(id)=>{setRemoved(p=>[...p,id]);setSl(p=>p.filter(x=>x!==id));setSelected(p=>p.filter(x=>x!==id));};
+  const selTog=(id)=>setSelected(p=>p.includes(id)?p.filter(x=>x!==id):[...p,id]);
+  const startEnrichConfirm=()=>setShowEnrichConfirm(true);
+  const runEnrich=()=>{
+    setShowEnrichConfirm(false);setEnrichLoading(true);setEnrichProg(0);
+    const iv=setInterval(()=>setEnrichProg(p=>{if(p>=100){clearInterval(iv);setEnrichLoading(false);setEnrichDone(true);return 100;}return p+2;}),50);
+  };
+
+  const allCreators=CREATORS.filter(c=>!removed.includes(c.id)).sort((a,b)=>b.match-a.match);
+  const sorted=enrichDone?allCreators.filter(c=>(ENRICH_SUMMARY[c.id]||[]).length>0):allCreators;
+  const noEnrichMatch=enrichDone?allCreators.filter(c=>(ENRICH_SUMMARY[c.id]||[]).length===0):[];
+  const t1=sorted.filter(c=>c.match>=85);
+  const t2=sorted.filter(c=>c.match>=70&&c.match<85);
+  const t3=sorted.filter(c=>c.match<70);
+  const allSel=sorted.length>0&&sorted.every(c=>selected.includes(c.id));
+
+  if(showEnrichConfirm) return <EnrichConfirm count={selected.length||sorted.length} onConfirm={runEnrich} onCancel={()=>setShowEnrichConfirm(false)}/>;
+  if(enrichLoading) return <div style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center',flexDirection:'column',gap:16,padding:40}} className="fade">
+    <div style={{width:40,height:40,borderRadius:11,background:C.blD,display:'flex',alignItems:'center',justifyContent:'center',color:C.bl}}><ZP size={18}/></div>
+    <div style={{textAlign:'center'}}>
+      <div style={{fontSize:15,fontWeight:600,marginBottom:3}}>Running content enrichment…</div>
+      <div style={{fontSize:12.5,color:C.ts,marginBottom:16}}>Scanning posts, captions and audio for missing attributes</div>
+      <div style={{width:260,height:3,background:C.bd,borderRadius:3,overflow:'hidden',margin:'0 auto'}}>
+        <div style={{width:`${enrichProg}%`,height:'100%',background:C.bl,borderRadius:3,transition:'width .06s'}}/>
+      </div>
+      <div style={{fontSize:11.5,color:C.tm,marginTop:5}}>{enrichProg}%</div>
+    </div>
+    <div style={{display:'flex',flexDirection:'column',gap:5}}>
+      {['Scanning post images and video frames…','Analysing captions and hashtags…','Processing audio transcripts…','Updating match scores…'].map((s,i)=>(
+        <div key={i} style={{display:'flex',alignItems:'center',gap:6,fontSize:12,color:enrichProg>(i+1)*25?C.gr:C.tm,transition:'color .3s'}}>
+          {enrichProg>(i+1)*25?<CK size={11}/>:<div style={{width:11,height:11,borderRadius:'50%',border:`1.5px solid ${C.bd}`,flexShrink:0}}/>}{s}
+        </div>
+      ))}
+    </div>
+  </div>;
+
+  const TH=({label,count,color,note})=>(
+    <div style={{display:'flex',alignItems:'center',gap:8,padding:'6px 16px',background:C.surH,borderBottom:`1px solid ${C.bd}`}}>
+      <div style={{width:7,height:7,borderRadius:'50%',background:color,flexShrink:0}}/>
+      <span style={{fontSize:11.5,fontWeight:600,color:C.tx}}>{label}</span>
+      <span style={{fontSize:11.5,color:C.tm}}>{count} creators · {note}</span>
+    </div>
+  );
+
+  // Column widths — fixed flex layout, no grid
+  const W={cb:32,cr:180,cs:180,fo:72,er:52,mt:76,ac:156};
+
+  const Row=({c})=>{
+    const inL=sl.includes(c.id),sel=selected.includes(c.id);
+    const bg=sel?'#F5F0FF':inL?'#FCF8FF':'#fff';
+    const enrichSummary=ENRICH_SUMMARY[c.id]||[];
+    return (
+      <div style={{background:bg,borderBottom:`1px solid ${C.bd}`,transition:'background .1s'}}
+        onMouseEnter={e=>!sel&&!inL&&(e.currentTarget.style.background=C.surHv)}
+        onMouseLeave={e=>!sel&&!inL&&(e.currentTarget.style.background=bg)}>
+        {/* Main row */}
+        <div style={{display:'flex',alignItems:'center',padding:'10px 0 10px 16px',gap:8,minHeight:56}}>
+          <div style={{width:W.cb,flexShrink:0}}>
+            <input type="checkbox" checked={sel} onChange={()=>selTog(c.id)} style={{width:13,height:13,cursor:'pointer',accentColor:C.br}}/>
+          </div>
+          <div style={{width:W.cr,flexShrink:0,display:'flex',gap:8,alignItems:'center',overflow:'hidden'}}>
+            <Av av={c.av} color={c.avC} img={c.img} size={30}/>
+            <div style={{minWidth:0}}>
+              <div style={{fontSize:12.5,fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{c.name}</div>
+              <div style={{display:'flex',alignItems:'center',gap:4,marginTop:2}}>
+                {c.plats.map(p=><PlatIcon key={p} p={p} size={11}/>)}
+                <span style={{fontSize:10,color:C.tm,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{c.handle}</span>
+              </div>
+            </div>
+          </div>
+          <div style={{width:W.cs,flexShrink:0,display:'flex',gap:3,alignItems:'center',overflow:'hidden'}}>
+            {c.eth.slice(0,1).map(e=><Bdg key={e} l={e} co={C.brT} bg={C.brD} sm/>)}
+            {c.lang.slice(0,1).map(l=><Bdg key={l} l={l} sm/>)}
+            {c.kids!=='None'&&<Bdg l="👶" sm/>}
+            {c.pets!=='None'&&<Bdg l="🐾" sm/>}
+          </div>
+          <div style={{width:W.fo,flexShrink:0,fontSize:12.5,fontWeight:500,color:C.ts}}>{c.fol}</div>
+          <div style={{width:W.er,flexShrink:0,fontSize:12.5,fontWeight:500,color:C.ts}}>{c.er}</div>
+          <div style={{width:W.mt,flexShrink:0}}><MP s={c.match}/></div>
+          <div style={{flex:1,minWidth:0,display:'flex',gap:3,overflow:'hidden',alignItems:'center'}}>
+            {c.cats.slice(0,1).map(ct=><Bdg key={ct} l={ct} sm/>)}
+            <Bdg l={c.gen} sm/>
+            <Bdg l={`Age ${c.age}`} sm/>
+            <Bdg l={c.loc.split(',')[0]} sm/>
+          </div>
+          <div style={{flex:1,minWidth:0,overflow:'hidden'}}>
+            {enrichDone&&enrichSummary.length>0?(
+              <div style={{display:'flex',gap:3,overflow:'hidden',alignItems:'center'}}>
+                {enrichSummary.map(s=><span key={s.attr} style={{fontSize:10,fontWeight:500,padding:'1px 6px',borderRadius:C.rp,background:C.grD,color:C.grT,border:`1px solid ${C.gr}30`,display:'inline-flex',alignItems:'center',gap:3,whiteSpace:'nowrap'}}>{s.icon} {s.attr}: {s.count} posts</span>)}
+              </div>
+            ):c.miss.length>0?(
+              <div style={{display:'flex',gap:3,overflow:'hidden',alignItems:'center'}}>
+                {c.miss.map(m=><Bdg key={m} l={m} co={C.amT} bg={C.amD} sm/>)}
+              </div>
+            ):(
+              <span style={{fontSize:10.5,color:C.gr,fontWeight:500,display:'flex',alignItems:'center',gap:3}}><CK size={10}/>All matched</span>
+            )}
+          </div>
+          {/* Actions — fixed width, always visible */}
+          <div style={{width:W.ac,flexShrink:0,display:'flex',alignItems:'center',gap:5,paddingRight:20}}>
+            <button onClick={()=>setDrawer(c)} style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.r,padding:'6px 11px',fontSize:11.5,color:C.ts,cursor:'pointer',display:'flex',alignItems:'center',gap:3,whiteSpace:'nowrap',fontWeight:500}}><EY size={11}/>Vibe</button>
+            <button onClick={()=>toggle(c.id)} style={{background:inL?C.brD:'#fff',border:`1px solid ${inL?C.br:C.bd}`,borderRadius:C.r,padding:'6px 11px',fontSize:11.5,color:inL?C.brT:C.ts,cursor:'pointer',display:'flex',alignItems:'center',gap:3,whiteSpace:'nowrap',fontWeight:500}}>
+              {inL?<CK size={11}/>:<PL size={11}/>}{inL?'Added':'Add'}
+            </button>
+            <div style={{width:1,height:16,background:C.bd,flexShrink:0}}/>
+            <button onClick={()=>remove(c.id)} style={{background:'transparent',border:'none',padding:5,cursor:'pointer',display:'flex',flexShrink:0}}><XX size={13} color={C.tm}/></button>
+          </div>
+        </div>
+        {/* Thumbnail strip */}
+        <div style={{padding:'0 20px 8px 16px',background:bg}}>
+          <div style={{display:'flex',gap:6}}>
+            {c.posts.slice(0,7).map((pp,i)=>(
+              <div key={i} style={{width:64,height:64,overflow:'hidden',background:C.surH,borderRadius:8,flexShrink:0}}>
+                <img src={pp} alt="" style={{width:'100%',height:'100%',objectFit:'cover',display:'block'}} onError={e=>e.target.parentNode.style.background='#E0E0EC'}/>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const GridCard=({c})=>{
+    const inL=sl.includes(c.id),sel=selected.includes(c.id);
+    return (
+      <div style={{background:'#fff',border:`1.5px solid ${sel?C.br:inL?C.br+'60':C.bd}`,borderRadius:C.rl,overflow:'hidden'}}>
+        <div style={{position:'relative',padding:'8px 8px 4px 8px'}}>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,borderRadius:C.r,overflow:'hidden',marginBottom:8}}>
+            {c.posts.slice(0,2).map((pp,i)=><div key={i} style={{height:80,overflow:'hidden',background:C.surH}}><img src={pp} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}} onError={e=>e.target.parentNode.style.background='#E8E8F0'}/></div>)}
+          </div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:8,borderRadius:C.r,overflow:'hidden'}}>
+            {c.posts.slice(2,6).map((pp,i)=><div key={i} style={{height:46,overflow:'hidden',background:C.surH}}><img src={pp} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}} onError={e=>e.target.parentNode.style.background='#E0E0EC'}/></div>)}
+          </div>
+          <input type="checkbox" checked={sel} onChange={()=>selTog(c.id)} style={{position:'absolute',top:13,left:13,width:13,height:13,cursor:'pointer',accentColor:C.br,zIndex:2}}/>
+          <div style={{position:'absolute',top:13,right:13,zIndex:2}}><MP s={c.match}/></div>
+        </div>
+        <div style={{padding:'9px 11px 11px'}}>
+          <div style={{display:'flex',gap:7,alignItems:'center',marginBottom:6}}>
+            <Av av={c.av} color={c.avC} img={c.img} size={24}/>
+            <div style={{minWidth:0}}>
+              <div style={{fontSize:12,fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{c.name}</div>
+              <div style={{fontSize:10.5,color:C.tm}}>{c.fol} · {c.er} · {c.loc.split(',')[0]}</div>
+            </div>
+          </div>
+          <div style={{display:'flex',flexWrap:'wrap',gap:3,marginBottom:8}}>
+            {c.eth.slice(0,1).map(e=><Bdg key={e} l={e} co={C.brT} bg={C.brD} sm/>)}
+            {c.lang.slice(0,1).map(l=><Bdg key={l} l={l} sm/>)}
+            {c.miss.length>0&&<Bdg l={`${c.miss.length} missing`} co={C.amT} bg={C.amD} sm/>}
+          </div>
+          <div style={{display:'flex',gap:4}}>
+            <button onClick={()=>setDrawer(c)} style={{flex:1,background:C.surH,border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'5px 0',fontSize:11,color:C.ts,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:3}}><EY size={10}/>Vibe</button>
+            <button onClick={()=>toggle(c.id)} style={{flex:1,background:inL?C.brD:C.surH,border:`1px solid ${inL?C.br:C.bd}`,borderRadius:C.rs,padding:'5px 0',fontSize:11,color:inL?C.brT:C.ts,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:3}}>
+              {inL?<CK size={10}/>:<PL size={10}/>}{inL?'Added':'Add'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div style={{display:'flex',flexDirection:'column',flex:1,overflow:'hidden'}}>
+      {/* Sub-header */}
+      <div style={{padding:'11px 18px',borderBottom:`1px solid ${C.bd}`,background:'#fff',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
+        <div>
+          <div style={{display:'flex',alignItems:'center',gap:6,marginBottom:4}}>
+            <div style={{fontSize:12.5,fontWeight:600,color:C.tx}}>Hershey&apos;s Social Influence Immersion Day</div>
+            <div style={{width:1,height:11,background:C.bd}}/>
+            <div style={{fontSize:11.5,color:C.tm}}>{sorted.length} results</div>
+          </div>
+          <div style={{display:'flex',gap:4,flexWrap:'wrap'}}>
+            {['Female','25–34','Ontario','East/South Asian','EN/FR','50K–300K','Lifestyle · Beauty'].map(f=>(
+              <div key={f} style={{background:C.brD,color:C.brT,fontSize:10.5,fontWeight:500,padding:'1px 7px',borderRadius:C.rp}}>{f}</div>
+            ))}
+          </div>
+        </div>
+        <div style={{display:'flex',gap:5,alignItems:'center',flexShrink:0}}>
+          {selected.length>0&&<div style={{fontSize:11.5,color:C.ts,fontWeight:500}}>{selected.length} selected</div>}
+          {!enrichDone&&<Btn ch={<><ZP size={11}/>Run content enrichment{selected.length>0?` (${selected.length})`:''}</>} sm v="secondary" onClick={startEnrichConfirm}/>}
+          <Btn ch={<><DN size={11}/>Export{selected.length>0?` (${selected.length})`:' CSV'}</>} sm v="secondary"/>
+          <div style={{display:'flex',alignItems:'center',gap:4,padding:'5px 12px',borderRadius:C.r,border:`1px solid ${C.bd}`,fontSize:12,color:C.tm,cursor:'not-allowed',userSelect:'none',background:'#FAFAFA'}}>
+            <PL size={11}/>Add to shortlist
+            <span style={{fontSize:9.5,background:C.bd,color:C.tm,padding:'1px 5px',borderRadius:C.rp,marginLeft:2}}>Soon</span>
+          </div>
+          <div style={{display:'flex',border:`1px solid ${C.bd}`,borderRadius:C.r,overflow:'hidden',marginLeft:2}}>
+            {[['table',<LS size={12}/>],['grid',<GR size={12}/>]].map(([v,i])=>(
+              <div key={v} onClick={()=>setViewMode(v)} style={{padding:'6px 9px',background:viewMode===v?C.brD:'#fff',cursor:'pointer',color:viewMode===v?C.brT:C.tm,display:'flex',alignItems:'center',transition:'all .12s'}}>{i}</div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* TABLE VIEW */}
+      {viewMode==='table'&&(
+        <div style={{flex:1,display:'flex',flexDirection:'column',overflow:'hidden'}}>
+          {/* Header row */}
+          <div style={{display:'flex',alignItems:'center',padding:'8px 0 8px 16px',gap:8,borderBottom:`1px solid ${C.bd}`,background:C.surH,flexShrink:0}}>
+            <div style={{width:W.cb,flexShrink:0}}>
+              <input type="checkbox" checked={allSel} onChange={()=>setSelected(allSel?[]:sorted.map(c=>c.id))} style={{width:13,height:13,cursor:'pointer',accentColor:C.br}}/>
+            </div>
+            <div style={{width:W.cr,flexShrink:0,fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px'}}>Creator</div>
+            <div style={{width:W.cs,flexShrink:0,fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px'}}>Campaign signals</div>
+            <div style={{width:W.fo,flexShrink:0,fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px'}}>Followers</div>
+            <div style={{width:W.er,flexShrink:0,fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px'}}>ER</div>
+            <div style={{width:W.mt,flexShrink:0,fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px'}}>Match</div>
+            <div style={{flex:1,minWidth:0,fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px'}}>Profile signals</div>
+            <div style={{flex:1,minWidth:0,fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px'}}>Enrichment</div>
+            <div style={{width:W.ac,flexShrink:0,fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px'}}>Actions</div>
+          </div>
+          {/* Data rows */}
+          <div style={{flex:1,overflowY:'auto',overflowX:'hidden',background:'#fff'}}>
+            {t1.length>0&&<><TH label="Tier 1 — Strong match" count={t1.length} color={C.gr} note="85%+"/>{t1.map(c=><Row key={c.id} c={c}/>)}</>}
+            {t2.length>0&&<><TH label="Tier 2 — Good match" count={t2.length} color={C.am} note="70–84%"/>{t2.map(c=><Row key={c.id} c={c}/>)}</>}
+            {t3.length>0&&<><TH label="Tier 3 — Partial match" count={t3.length} color={C.rd} note="Below 70%"/>{t3.map(c=><Row key={c.id} c={c}/>)}</>}
+            {enrichDone&&noEnrichMatch.length>0&&(
+              <div style={{padding:'12px 16px',borderTop:`1px solid ${C.bd}`,background:'#FAFAFA'}}>
+                <div style={{fontSize:11.5,color:C.tm,fontWeight:500,marginBottom:8}}>{noEnrichMatch.length} creator{noEnrichMatch.length>1?'s':''} had no content matches — not shown</div>
+                <div style={{display:'flex',flexWrap:'wrap',gap:6}}>
+                  {noEnrichMatch.map(c=>(
+                    <div key={c.id} style={{display:'flex',alignItems:'center',gap:5,padding:'3px 8px',background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rp,fontSize:11,color:C.tm}}>
+                      <Av av={c.av} color={c.avC} img={c.img} size={16}/>{c.name}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* GRID VIEW */}
+      {viewMode==='grid'&&(
+        <div style={{flex:1,overflowY:'auto',padding:14,background:C.bg}}>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:12}}>
+            {sorted.map(c=><GridCard key={c.id} c={c}/>)}
+          </div>
+        </div>
+      )}
+
+      {/* Pagination */}
+      <div style={{padding:'7px 16px',borderTop:`1px solid ${C.bd}`,background:'#fff',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
+        <div style={{fontSize:11.5,color:C.tm}}>Showing 1–20 of 2,340 creators</div>
+        <div style={{display:'flex',gap:3,alignItems:'center'}}>
+          <button disabled style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:C.tm,cursor:'not-allowed',opacity:.4}}>← Prev</button>
+          <button style={{background:C.br,border:`1px solid ${C.br}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:'#fff',cursor:'default',minWidth:30,fontWeight:600}}>1</button>
+          <button disabled style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:C.ts,cursor:'not-allowed',opacity:.5,minWidth:30}}>2</button>
+          <button disabled style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:C.ts,cursor:'not-allowed',opacity:.5,minWidth:30}}>3</button>
+          <span style={{fontSize:12,color:C.tm,padding:'0 4px'}}>…</span>
+          <button disabled style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:C.ts,cursor:'not-allowed',opacity:.5,minWidth:30}}>117</button>
+          <button disabled style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:C.tm,cursor:'not-allowed',opacity:.4}}>Next →</button>
+        </div>
+      </div>
+
+      {drawer&&<VibeDrawer c={drawer} inL={sl.includes(drawer.id)} enriched={enrichDone} onTog={()=>{toggle(drawer.id);setDrawer(null);}} onClose={()=>setDrawer(null)}/>}
+    </div>
+  );
+};
+
+// Removable filter chip
+const Chip=({label,onRemove})=>(
+  <div style={{display:'flex',alignItems:'center',gap:4,padding:'2px 8px 2px 10px',background:'#fff',border:`1px solid ${C.br}50`,borderRadius:C.rp,fontSize:11.5,color:C.brT}}>
+    {label}<span onClick={onRemove} style={{cursor:'pointer',display:'flex',marginLeft:2}}><XX size={10} color={C.brT}/></span>
+  </div>
+);
+
+const ManualScreen=()=>{
+  // ── Filter state ──────────────────────────────────────────
+  const [openSections,setOpenSections]=useState({global:true,ig:false,tt:false,sc:false,yt:false,qual:false});
+  const toggleSection=(k)=>setOpenSections(p=>({...p,[k]:!p[k]}));
+
+  // Global filters
+  const [gender,setGender]=useState([]);
+  const [ageMin,setAgeMin]=useState('');const [ageMax,setAgeMax]=useState('');
+  const [location,setLocation]=useState('');
+  const [cats,setCats]=useState([]);
+  const [channels,setChannels]=useState([]);
+  const [collabs,setCollabs]=useState('');
+  const [brands,setBrands]=useState('');
+  const [lastActive,setLastActive]=useState('');
+
+  // IG filters
+  const [igFolMin,setIgFolMin]=useState('');const [igFolMax,setIgFolMax]=useState('');
+  const [igErMin,setIgErMin]=useState('');const [igErMax,setIgErMax]=useState('');
+  const [igAudGender,setIgAudGender]=useState('');
+  const [igAudAge,setIgAudAge]=useState('');
+  const [igAudCountry,setIgAudCountry]=useState('');
+  const [igBio,setIgBio]=useState('');
+
+  // TT filters
+  const [ttFolMin,setTtFolMin]=useState('');const [ttFolMax,setTtFolMax]=useState('');
+  const [ttErMin,setTtErMin]=useState('');const [ttErMax,setTtErMax]=useState('');
+  const [ttBio,setTtBio]=useState('');
+
+  // SC filters
+  const [scFolMin,setScFolMin]=useState('');const [scFolMax,setScFolMax]=useState('');
+
+  // YT filters
+  const [ytSubMin,setYtSubMin]=useState('');const [ytSubMax,setYtSubMax]=useState('');
+  const [ytErMin,setYtErMin]=useState('');const [ytErMax,setYtErMax]=useState('');
+
+  // Qualitative (Typeform) filters
+  const [ethnicity,setEthnicity]=useState([]);
+  const [relStatus,setRelStatus]=useState('');
+  const [hasKids,setHasKids]=useState('');
+  const [kidCount,setKidCount]=useState('');
+  const [kidAge,setKidAge]=useState('');
+  const [hasPets,setHasPets]=useState('');
+  const [petType,setPetType]=useState([]);
+  const [drinks,setDrinks]=useState('');
+  const [drives,setDrives]=useState('');
+  const [carBrand,setCarBrand]=useState('');
+  const [lang,setLang]=useState([]);
+  const [profession,setProfession]=useState('');
+
+  // UI state
+  const [q,setQ]=useState('');
+  const [kwQ,setKwQ]=useState('');
+  const [kwGrouped,setKwGrouped]=useState(true);
+  const [searchTab,setSearchTab]=useState('filter');
+  const [view,setView]=useState('table');
+  const [sort,setSort]=useState('score');
+  const [sl,setSl]=useState([]);
+  const [drawer,setDrawer]=useState(null);
+  const [selected,setSelected]=useState([]);
+  const [thumbs,setThumbs]=useState({});
+  const [showCols,setShowCols]=useState(false);
+  // Committed = what's actually applied to results. Only updates on Apply click.
+  const [committed,setCommitted]=useState(null);
+  const applyFilters=()=>setCommitted({
+    gender:[...gender],ageMin,ageMax,location,cats:[...cats],channels:[...channels],
+    igFolMin,igFolMax,igErMin,igErMax,igBio,
+    ttFolMin,ttFolMax,ttErMin,ttErMax,ttBio,
+    scFolMin,scFolMax,ytSubMin,ytSubMax,ytErMin,ytErMax,
+    ethnicity:[...ethnicity],relStatus,hasKids,kidCount,kidAge,
+    hasPets,petType:[...petType],drinks,drives,carBrand,lang:[...lang],profession,q,
+  });
+  // Use committed snapshot for filtering, fall back to no filters on first load
+  const F=committed||{gender:[],ageMin:'',ageMax:'',location:'',cats:[],channels:[],igFolMin:'',igFolMax:'',igErMin:'',igErMax:'',igBio:'',ttFolMin:'',ttFolMax:'',ttErMin:'',ttErMax:'',ttBio:'',scFolMin:'',scFolMax:'',ytSubMin:'',ytSubMax:'',ytErMin:'',ytErMax:'',ethnicity:[],relStatus:'',hasKids:'',kidCount:'',kidAge:'',hasPets:'',petType:[],drinks:'',drives:'',carBrand:'',lang:[],profession:'',q:''};
+  const [visibleCols,setVisibleCols]=useState({Platform:true,Followers:true,ER:true,Signals:true,Actions:true});
+  const [importText,setImportText]=useState('');
+  const [scoreTooltip,setScoreTooltip]=useState(null);
+
+  const toggle=(id)=>setSl(p=>p.includes(id)?p.filter(x=>x!==id):[...p,id]);
+  const selT=(id)=>setSelected(p=>p.includes(id)?p.filter(x=>x!==id):[...p,id]);
+  const setThumb=(k,v)=>setThumbs(p=>({...p,[k]:p[k]===v?null:v}));
+  const toggleArr=(arr,setArr,v)=>setArr(p=>p.includes(v)?p.filter(x=>x!==v):[...p,v]);
+
+  // Count active filters
+  const activeCount=[
+    gender.length,ageMin||ageMax,location,cats.length,channels.length,collabs,brands,lastActive,
+    igFolMin||igFolMax,igErMin||igErMax,igAudGender,igAudAge,igAudCountry,igBio,
+    ttFolMin||ttFolMax,ttErMin||ttErMax,ttBio,
+    scFolMin||scFolMax,ytSubMin||ytSubMax,ytErMin||ytErMax,
+    ethnicity.length,relStatus,hasKids,lang.length,drives,carBrand,profession,drinks,
+  ].filter(Boolean).length;
+
+  const clearAll=()=>{
+    setGender([]);setAgeMin('');setAgeMax('');setLocation('');setCats([]);setChannels([]);setCollabs('');setBrands('');setLastActive('');
+    setIgFolMin('');setIgFolMax('');setIgErMin('');setIgErMax('');setIgAudGender('');setIgAudAge('');setIgAudCountry('');setIgBio('');
+    setTtFolMin('');setTtFolMax('');setTtErMin('');setTtErMax('');setTtBio('');
+    setScFolMin('');setScFolMax('');setYtSubMin('');setYtSubMax('');setYtErMin('');setYtErMax('');
+    setEthnicity([]);setRelStatus('');setHasKids('');setKidCount('');setKidAge('');setHasPets('');setPetType([]);setDrinks('');setDrives('');setCarBrand('');setLang([]);setProfession('');
+    setQ('');
+  };
+
+  // Filter + sort
+  const baseFiltered=CREATORS.filter(c=>{
+    if(F.q&&!c.name.toLowerCase().includes(F.q.toLowerCase())&&!c.handle.toLowerCase().includes(F.q.toLowerCase())&&!c.cats.some(ct=>ct.toLowerCase().includes(F.q.toLowerCase()))&&!(c.pets!=='None'&&F.q.toLowerCase().includes('pet'))&&!(c.kids!=='None'&&['child','kid','famil'].some(k=>F.q.toLowerCase().includes(k))))return false;
+    if(F.gender.length>0&&!F.gender.includes(c.gen))return false;
+    if(F.ageMin&&parseInt(c.age)<parseInt(F.ageMin))return false;
+    if(F.ageMax&&parseInt(c.age)>parseInt(F.ageMax))return false;
+    if(F.location&&!c.loc.toLowerCase().includes(F.location.toLowerCase()))return false;
+    if(F.cats.length>0&&!F.cats.some(ct=>c.cats.some(cc=>cc.toLowerCase().includes(ct.toLowerCase()))))return false;
+    if(F.channels.length>0&&!F.channels.some(ch=>c.plats.includes(ch)))return false;
+    if(F.igFolMin&&c.igFol<parseInt(F.igFolMin))return false;
+    if(F.igFolMax&&c.igFol>parseInt(F.igFolMax))return false;
+    if(F.igErMin&&c.igEr<parseFloat(F.igErMin))return false;
+    if(F.igErMax&&c.igEr>parseFloat(F.igErMax))return false;
+    if(F.igBio){const kw=F.igBio.toLowerCase();if(!c.cats.some(ct=>ct.toLowerCase().includes(kw))&&!c.handle.toLowerCase().includes(kw))return false;}
+    if(F.ttFolMin&&c.ttFol<parseInt(F.ttFolMin))return false;
+    if(F.ttFolMax&&c.ttFol>parseInt(F.ttFolMax))return false;
+    if(F.ttErMin&&c.ttEr<parseFloat(F.ttErMin))return false;
+    if(F.ttErMax&&c.ttEr>parseFloat(F.ttErMax))return false;
+    if(F.ethnicity.length>0&&!F.ethnicity.some(e=>c.eth.includes(e)))return false;
+    if(F.relStatus&&F.relStatus!=='Any'&&c.rel!==F.relStatus)return false;
+    if(F.hasKids==='Yes'&&c.kids==='None')return false;
+    if(F.hasKids==='No'&&c.kids!=='None')return false;
+    if(F.hasPets==='Yes'&&c.pets==='None')return false;
+    if(F.hasPets==='No'&&c.pets!=='None')return false;
+    if(F.petType.length>0&&!F.petType.includes(c.petType))return false;
+    if(F.lang.length>0&&!F.lang.some(l=>c.lang.includes(l)))return false;
+    if(F.drives==='Yes'&&c.drives!=='Yes')return false;
+    if(F.drives==='No'&&c.drives!=='No')return false;
+    if(F.carBrand&&F.carBrand!=='Any'&&c.car!==F.carBrand)return false;
+    if(F.drinks&&F.drinks!=='Any'&&c.drinks!==F.drinks)return false;
+    if(F.profession&&F.profession!=='Any'&&c.profession!==F.profession)return false;
+    return true;
+  });
+
+  const filtered=[...baseFiltered].sort((a,b)=>{
+    if(sort==='followers')return parseInt(b.fol)-parseInt(a.fol);
+    if(sort==='er')return parseFloat(b.er)-parseFloat(a.er);
+    return b.match-a.match;
+  });
+
+  // ── Helper sub-components ─────────────────────────────────
+  const Divider=()=><div style={{height:1,background:C.bd,margin:'10px 0'}}/>;
+
+  const RangeInput=({label,minV,setMin,maxV,setMax,unit=''})=>(
+    <div style={{marginBottom:10}}>
+      <div style={{fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px',marginBottom:5}}>{label}{unit&&<span style={{fontWeight:400,marginLeft:4,textTransform:'none'}}>({unit})</span>}</div>
+      <div style={{display:'flex',gap:5,alignItems:'center'}}>
+        <input value={minV} onChange={e=>setMin(e.target.value)} placeholder="Min" style={{minWidth:0,flex:1,background:C.surH,border:`1px solid ${minV?C.br:C.bd}`,borderRadius:C.rs,padding:'5px 7px',fontSize:11.5,outline:'none',color:C.tx,transition:'border-color .15s'}}/>
+        <span style={{fontSize:11,color:C.tm,flexShrink:0}}>–</span>
+        <input value={maxV} onChange={e=>setMax(e.target.value)} placeholder="Max" style={{minWidth:0,flex:1,background:C.surH,border:`1px solid ${maxV?C.br:C.bd}`,borderRadius:C.rs,padding:'5px 7px',fontSize:11.5,outline:'none',color:C.tx,transition:'border-color .15s'}}/>
+      </div>
+    </div>
+  );
+
+  const SelectFilter=({label,opts,val,setVal})=>(
+    <div style={{marginBottom:10}}>
+      <div style={{fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px',marginBottom:5}}>{label}</div>
+      <select value={val} onChange={e=>setVal(e.target.value)} style={{width:'100%',background:val&&val!=='Any'?C.brD:'#FAFAFA',border:`1px solid ${val&&val!=='Any'?C.br:C.bd}`,borderRadius:C.rs,padding:'5px 7px',fontSize:11.5,outline:'none',color:C.tx,appearance:'none',cursor:'pointer',transition:'all .12s'}}>
+        {opts.map(o=><option key={o}>{o}</option>)}
+      </select>
+    </div>
+  );
+
+  const MultiChips=({label,opts,val,setVal})=>(
+    <div style={{marginBottom:10}}>
+      <div style={{fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px',marginBottom:5}}>{label}</div>
+      <div style={{display:'flex',flexWrap:'wrap',gap:4}}>
+        {opts.map(o=>{
+          const active=val.includes(o);
+          return <div key={o} onClick={()=>toggleArr(val,setVal,o)} style={{fontSize:11,padding:'3px 8px',borderRadius:C.rp,border:`1px solid ${active?C.br:C.bd}`,background:active?C.brD:'#FAFAFA',color:active?C.brT:C.ts,cursor:'pointer',transition:'all .12s',userSelect:'none'}}>{o}</div>;
+        })}
+      </div>
+    </div>
+  );
+
+  const SectionHeader=({label,sKey,count=0,icon})=>(
+    <div onClick={()=>toggleSection(sKey)} style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'8px 13px',cursor:'pointer',userSelect:'none',borderBottom:`1px solid ${C.bd}`,background:openSections[sKey]?C.brD:'#fff',transition:'background .12s'}}
+      onMouseEnter={e=>!openSections[sKey]&&(e.currentTarget.style.background=C.surH)}
+      onMouseLeave={e=>!openSections[sKey]&&(e.currentTarget.style.background='#fff')}>
+      <div style={{display:'flex',alignItems:'center',gap:7,fontSize:11.5,fontWeight:600,color:openSections[sKey]?C.brT:C.tx}}>
+        {icon&&<span style={{fontSize:12}}>{icon}</span>}{label}
+        {count>0&&<span style={{fontSize:9.5,fontWeight:700,background:C.br,color:'#fff',borderRadius:C.rp,padding:'0 5px'}}>{count}</span>}
+      </div>
+      <span style={{fontSize:10,color:openSections[sKey]?C.brT:C.tm,transition:'transform .15s',display:'inline-block',transform:openSections[sKey]?'rotate(90deg)':'rotate(0deg)'}}>›</span>
+    </div>
+  );
+
+  const COL_M='32px 185px 72px 54px 54px 1fr 100px';
+
+  return <div style={{display:'flex',flex:1,overflow:'hidden'}} className="fade">
+
+    {/* ── FILTER SIDEBAR ── */}
+    <div style={{width:320,background:'#fff',borderRight:`1px solid ${C.bd}`,overflowY:'auto',flexShrink:0,fontSize:11.5}}>
+      {/* Sidebar header */}
+      <div style={{padding:'10px 13px 8px',borderBottom:`1px solid ${C.bd}`,position:'sticky',top:0,background:'#fff',zIndex:1,display:'flex',alignItems:'center'}}>
+        <div style={{fontSize:11.5,fontWeight:600,color:C.tx,display:'flex',alignItems:'center',gap:5}}>
+          <SL size={11}/>Filters{activeCount>0&&<span style={{background:C.br,color:'#fff',borderRadius:C.rp,fontSize:10,fontWeight:700,padding:'0px 5px'}}>{activeCount}</span>}
+        </div>
+      </div>
+
+      {/* ── GLOBAL ── */}
+      <SectionHeader label="Global" sKey="global" icon="🌍" count={[gender.length,ageMin||ageMax,location,cats.length,channels.length,collabs,brands].filter(Boolean).length}/>
+      {openSections.global&&<div style={{padding:'10px 13px',borderBottom:`1px solid ${C.bd}`}}>
+        <MultiChips label="Gender" opts={['Female','Male','Non-binary']} val={gender} setVal={setGender}/>
+        <RangeInput label="Age" minV={ageMin} setMin={setAgeMin} maxV={ageMax} setMax={setAgeMax}/>
+        <div style={{marginBottom:10}}>
+          <div style={{fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px',marginBottom:5}}>Location</div>
+          <input value={location} onChange={e=>setLocation(e.target.value)} placeholder="City, province, country…" style={{width:'100%',background:C.surH,border:`1px solid ${location?C.br:C.bd}`,borderRadius:C.rs,padding:'5px 7px',fontSize:11.5,outline:'none',color:C.tx}}/>
+        </div>
+        <MultiChips label="Content categories" opts={['Beauty','Lifestyle','Parenting','Fitness','Fashion','Food','Travel','Wellness']} val={cats} setVal={setCats}/>
+        <MultiChips label="Connected channels" opts={['IG','TT','SC','YT']} val={channels} setVal={setChannels}/>
+        <SelectFilter label="Last active" opts={['Any','Last 7 days','Last 30 days','Last 90 days','Last year']} val={lastActive} setVal={setLastActive}/>
+        <div style={{marginBottom:10}}>
+          <div style={{fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px',marginBottom:5}}>Brand collaborations</div>
+          <input value={brands} onChange={e=>setBrands(e.target.value)} placeholder="e.g. Nespresso, Nike…" style={{width:'100%',background:C.surH,border:`1px solid ${brands?C.br:C.bd}`,borderRadius:C.rs,padding:'5px 7px',fontSize:11.5,outline:'none',color:C.tx}}/>
+        </div>
+        <RangeInput label="Completed collabs" minV={collabs} setMin={setCollabs} maxV="" setMax={()=>{}} placeholder="Min"/>
+      </div>}
+
+      {/* ── INSTAGRAM ── */}
+      <SectionHeader label="Instagram" sKey="ig" icon="📷" count={[igFolMin||igFolMax,igErMin||igErMax,igAudGender,igAudAge,igAudCountry,igBio].filter(Boolean).length}/>
+      {openSections.ig&&<div style={{padding:'10px 13px',borderBottom:`1px solid ${C.bd}`}}>
+        <RangeInput label="Followers" minV={igFolMin} setMin={setIgFolMin} maxV={igFolMax} setMax={setIgFolMax} unit="K"/>
+        <RangeInput label="Engagement rate" minV={igErMin} setMin={setIgErMin} maxV={igErMax} setMax={setIgErMax} unit="%"/>
+        <SelectFilter label="Audience gender" opts={['Any','Mostly female','Mostly male','Mixed']} val={igAudGender} setVal={setIgAudGender}/>
+        <SelectFilter label="Audience age (primary)" opts={['Any','13–17','18–24','25–34','35–44','45–54','55+']} val={igAudAge} setVal={setIgAudAge}/>
+        <SelectFilter label="Audience country" opts={['Any','Canada 50%+','Canada 70%+','US 50%+','Canada + US 70%+']} val={igAudCountry} setVal={setIgAudCountry}/>
+        <div style={{marginBottom:10}}>
+          <div style={{fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px',marginBottom:5}}>Bio keyword</div>
+          <input value={igBio} onChange={e=>setIgBio(e.target.value)} placeholder="e.g. nurse, mom, yoga…" style={{width:'100%',background:C.surH,border:`1px solid ${igBio?C.br:C.bd}`,borderRadius:C.rs,padding:'5px 7px',fontSize:11.5,outline:'none',color:C.tx}}/>
+        </div>
+        <div style={{marginBottom:8}}>
+          <div style={{fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px',marginBottom:6}}>Pricing (max $)</div>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:5}}>
+            {['Photo','Video','Story','Carousel'].map(t=><div key={t}><div style={{fontSize:10,color:C.tm,marginBottom:3}}>{t}</div><input placeholder="Max $" style={{width:'100%',minWidth:0,background:C.surH,border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'5px 7px',fontSize:11.5,outline:'none',color:C.tx}}/></div>)}
+          </div>
+        </div>
+      </div>}
+
+      {/* ── TIKTOK ── */}
+      <SectionHeader label="TikTok" sKey="tt" icon="🎵" count={[ttFolMin||ttFolMax,ttErMin||ttErMax,ttBio].filter(Boolean).length}/>
+      {openSections.tt&&<div style={{padding:'10px 13px',borderBottom:`1px solid ${C.bd}`}}>
+        <RangeInput label="Followers" minV={ttFolMin} setMin={setTtFolMin} maxV={ttFolMax} setMax={setTtFolMax} unit="K"/>
+        <RangeInput label="Engagement rate" minV={ttErMin} setMin={setTtErMin} maxV={ttErMax} setMax={setTtErMax} unit="%"/>
+        <SelectFilter label="Audience age (primary)" opts={['Any','13–17','18–24','25–34','35–44','45+']} val="" setVal={()=>{}}/>
+        <SelectFilter label="Audience country" opts={['Any','Canada 50%+','Canada 70%+','US 50%+','Canada + US 70%+']} val="" setVal={()=>{}}/>
+        <div style={{marginBottom:10}}>
+          <div style={{fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px',marginBottom:5}}>Bio keyword</div>
+          <input value={ttBio} onChange={e=>setTtBio(e.target.value)} placeholder="e.g. nurse, mom, gamer…" style={{width:'100%',background:C.surH,border:`1px solid ${ttBio?C.br:C.bd}`,borderRadius:C.rs,padding:'5px 7px',fontSize:11.5,outline:'none',color:C.tx}}/>
+        </div>
+        <div><div style={{fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px',marginBottom:4}}>Video price</div><input placeholder="Max $" style={{width:'100%',background:C.surH,border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'5px 7px',fontSize:11.5,outline:'none',color:C.tx}}/></div>
+      </div>}
+
+      {/* ── SNAPCHAT ── */}
+      <SectionHeader label="Snapchat" sKey="sc" icon="👻" count={[scFolMin||scFolMax].filter(Boolean).length}/>
+      {openSections.sc&&<div style={{padding:'10px 13px',borderBottom:`1px solid ${C.bd}`}}>
+        <RangeInput label="Followers" minV={scFolMin} setMin={setScFolMin} maxV={scFolMax} setMax={setScFolMax} unit="K"/>
+        <SelectFilter label="Audience age" opts={['Any','13–17','18–24','25–34','35+']} val="" setVal={()=>{}}/>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:6,marginBottom:6}}>
+          <div><div style={{fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px',marginBottom:4}}>Story price</div><input placeholder="Max $" style={{width:'100%',background:C.surH,border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'5px 7px',fontSize:11.5,outline:'none',color:C.tx}}/></div>
+          <div><div style={{fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px',marginBottom:4}}>Spotlight price</div><input placeholder="Max $" style={{width:'100%',background:C.surH,border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'5px 7px',fontSize:11.5,outline:'none',color:C.tx}}/></div>
+        </div>
+      </div>}
+
+      {/* ── YOUTUBE ── */}
+      <SectionHeader label="YouTube" sKey="yt" icon="▶️" count={[ytSubMin||ytSubMax,ytErMin||ytErMax].filter(Boolean).length}/>
+      {openSections.yt&&<div style={{padding:'10px 13px',borderBottom:`1px solid ${C.bd}`}}>
+        <RangeInput label="Subscribers" minV={ytSubMin} setMin={setYtSubMin} maxV={ytSubMax} setMax={setYtSubMax} unit="K"/>
+        <RangeInput label="Engagement rate" minV={ytErMin} setMin={setYtErMin} maxV={ytErMax} setMax={setYtErMax} unit="%"/>
+        <SelectFilter label="Audience age" opts={['Any','13–17','18–24','25–34','35–44','45+']} val="" setVal={()=>{}}/>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:6,marginBottom:6}}>
+          <div><div style={{fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px',marginBottom:4}}>Integrated</div><input placeholder="Max $" style={{width:'100%',background:C.surH,border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'5px 7px',fontSize:11.5,outline:'none',color:C.tx}}/></div>
+          <div><div style={{fontSize:10,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px',marginBottom:4}}>Dedicated</div><input placeholder="Max $" style={{width:'100%',background:C.surH,border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'5px 7px',fontSize:11.5,outline:'none',color:C.tx}}/></div>
+        </div>
+      </div>}
+
+      {/* ── QUALITATIVE (TYPEFORM) ── */}
+      <SectionHeader label="Qualitative (Typeform)" sKey="qual" icon="📋" count={[ethnicity.length,relStatus,hasKids,hasPets,lang.length,drives,carBrand,profession,drinks].filter(Boolean).length}/>
+      {openSections.qual&&<div style={{padding:'10px 13px',borderBottom:`1px solid ${C.bd}`}}>
+        <SelectFilter label="Ethnicity" opts={['Any','East Asian','South Asian','Southeast Asian','Black / African Descent','Middle Eastern','White / Caucasian','Indigenous','Hispanic / Latino','Prefer not to say']} val={ethnicity.length>0?ethnicity[0]:'Any'} setVal={v=>setEthnicity(v==='Any'?[]:[v])}/>
+        <SelectFilter label="Relationship status" opts={['Any','Single','In a relationship','Married','Divorced','Separated','Widowed','Prefer not to say']} val={relStatus} setVal={setRelStatus}/>
+        <SelectFilter label="Has children" opts={['Any','Yes','No','Prefer not to say']} val={hasKids} setVal={setHasKids}/>
+        {hasKids==='Yes'&&<>
+          <SelectFilter label="Number of children" opts={['Any','1','2–3','4+']} val={kidCount} setVal={setKidCount}/>
+          <SelectFilter label="Children ages" opts={['Any','Under 1 yr','1–3 yrs','4–5 yrs','6–11 yrs','12–19 yrs','19+ yrs']} val={kidAge} setVal={setKidAge}/>
+        </>}
+        <SelectFilter label="Has pets" opts={['Any','Yes','No','Prefer not to say']} val={hasPets} setVal={setHasPets}/>
+        {hasPets==='Yes'&&<SelectFilter label="Pet type" opts={['Any','Cat','Dog','Bird','Reptile','Farm animal','Other']} val={petType.length>0?petType[0]:'Any'} setVal={v=>setPetType(v==='Any'?[]:[v])}/>}
+        <SelectFilter label="Posting language" opts={['Any','English','French','Spanish','Hindi','Mandarin','Cantonese','Korean','Punjabi','Arabic','Portuguese','Urdu','Vietnamese','American Sign Language']} val={lang.length>0?lang[0]:'Any'} setVal={v=>setLang(v==='Any'?[]:[v])}/>
+        <SelectFilter label="Drives / has license" opts={['Any','Yes','No']} val={drives} setVal={setDrives}/>
+        {drives==='Yes'&&<SelectFilter label="Car brand" opts={['Any','Toyota','Honda','Ford','Nissan','Hyundai','BMW','Mercedes Benz','Chevrolet','GMC','Other','Prefer not to say']} val={carBrand} setVal={setCarBrand}/>}
+        <SelectFilter label="Drinks alcohol" opts={['Any','Yes','Sometimes','No','Prefer not to say']} val={drinks} setVal={setDrinks}/>
+        <SelectFilter label="Sexual orientation" opts={['Any','Heterosexual','Homosexual','Bisexual','Pansexual','Prefer not to say']} val="" setVal={()=>{}}/>
+        <SelectFilter label="Smokes" opts={['Any','Yes','Sometimes','No','Prefer not to say']} val="" setVal={()=>{}}/>
+        <SelectFilter label="Cannabis user" opts={['Any','Yes','Sometimes','No','Prefer not to say']} val="" setVal={()=>{}}/>
+        <SelectFilter label="Profession" opts={['Any','Healthcare','Education','Finance','Arts','Technology','Hospitality','Sports','Media','Retail','Government','Legal','Non-profit','Science','Other']} val={profession} setVal={setProfession}/>
+        <SelectFilter label="Creative skills" opts={['Any','Photography','Videography','Photo editing','Video editing','Graphic design','Copywriting','Motion graphics']} val="" setVal={()=>{}}/>
+        <SelectFilter label="Post-secondary education" opts={['Any','Currently enrolled','Completed','No']} val="" setVal={()=>{}}/>
+      </div>}
+
+      {/* Future state */}
+      <div style={{padding:'10px 13px',background:C.surH}}>
+        <div style={{fontSize:10.5,color:C.tm,marginBottom:6,fontWeight:500}}>Coming soon</div>
+        {['Saved filter presets','Shareable search URL'].map(f=>(
+          <div key={f} style={{display:'flex',alignItems:'center',justifyContent:'space-between',padding:'4px 0',fontSize:11.5,color:C.tm}}>
+            {f}<span style={{fontSize:9.5,background:C.bd,color:C.tm,padding:'1px 5px',borderRadius:C.rp}}>Soon</span>
+          </div>
+        ))}
+      </div>
+      {/* Sticky Apply + Clear bar */}
+      <div style={{position:'sticky',bottom:0,background:'#fff',borderTop:`1px solid ${C.bd}`,padding:'10px 13px',display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,zIndex:10,boxShadow:'0 -2px 8px rgba(0,0,0,.06)'}}>
+        {activeCount>0
+          ?<div onClick={()=>{clearAll();setCommitted(null);}} style={{fontSize:12,color:C.tm,cursor:'pointer',fontWeight:500,textDecoration:'underline',textUnderlineOffset:2}}>Clear all</div>
+          :<div style={{fontSize:12,color:C.bd,userSelect:'none'}}>Clear all</div>}
+        <button onClick={applyFilters} style={{flex:1,background:C.br,border:'none',borderRadius:C.r,padding:'7px 0',fontSize:12.5,fontWeight:600,color:'#fff',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:5,transition:'opacity .12s'}}>
+          <CK size={12}/>Apply{activeCount>0?` (${activeCount})`:' filters'}
+        </button>
+      </div>
+    </div>
+
+    {/* ── MAIN CONTENT ── */}
+    <div style={{flex:1,display:'flex',flexDirection:'column',overflow:'hidden'}}>
+      {/* Search mode tabs */}
+      <div style={{display:'flex',borderBottom:`1px solid ${C.bd}`,background:'#fff',flexShrink:0,paddingLeft:13}}>
+        {[['filter','Filter & search'],['import','Import list']].map(([t,l])=>(
+          <div key={t} onClick={()=>setSearchTab(t)} style={{padding:'9px 14px',fontSize:12,fontWeight:searchTab===t?600:400,color:searchTab===t?C.brT:C.tm,borderBottom:`2px solid ${searchTab===t?C.br:'transparent'}`,marginBottom:-1,cursor:'pointer',whiteSpace:'nowrap'}}>{l}</div>
+        ))}
+      </div>
+
+      {/* Active filter chips */}
+      {searchTab==='filter'&&activeCount>0&&<div style={{padding:'6px 13px',display:'flex',flexWrap:'wrap',gap:5,background:C.surH,borderBottom:`1px solid ${C.bd}`,flexShrink:0}}>
+        {gender.map(g=><Chip key={g} label={`Gender: ${g}`} onRemove={()=>setGender(p=>p.filter(x=>x!==g))}/>)}
+        {(ageMin||ageMax)&&<Chip label={`Age: ${ageMin||'0'}–${ageMax||'∞'}`} onRemove={()=>{setAgeMin('');setAgeMax('');}}/>}
+        {location&&<Chip label={`Location: ${location}`} onRemove={()=>setLocation('')}/>}
+        {cats.map(c=><Chip key={c} label={`Cat: ${c}`} onRemove={()=>setCats(p=>p.filter(x=>x!==c))}/>)}
+        {channels.map(c=><Chip key={c} label={`Channel: ${c}`} onRemove={()=>setChannels(p=>p.filter(x=>x!==c))}/>)}
+        {ethnicity.map(e=><Chip key={e} label={`Ethnicity: ${e}`} onRemove={()=>setEthnicity(p=>p.filter(x=>x!==e))}/>)}
+        {hasKids&&hasKids!=='Any'&&<Chip label={`Kids: ${hasKids}`} onRemove={()=>setHasKids('')}/>}
+        {hasPets&&hasPets!=='Any'&&<Chip label={`Pets: ${hasPets}`} onRemove={()=>setHasPets('')}/>}
+        {lang.map(l=><Chip key={l} label={`Lang: ${l}`} onRemove={()=>setLang(p=>p.filter(x=>x!==l))}/>)}
+        {(igFolMin||igFolMax)&&<Chip label={`IG Followers: ${igFolMin||'0'}K–${igFolMax||'∞'}K`} onRemove={()=>{setIgFolMin('');setIgFolMax('');}}/>}
+        {(igErMin||igErMax)&&<Chip label={`IG ER: ${igErMin||'0'}%–${igErMax||'∞'}%`} onRemove={()=>{setIgErMin('');setIgErMax('');}}/>}
+        {igBio&&<Chip label={`IG Bio: "${igBio}"`} onRemove={()=>setIgBio('')}/>}
+        {(ttFolMin||ttFolMax)&&<Chip label={`TT Followers: ${ttFolMin||'0'}K–${ttFolMax||'∞'}K`} onRemove={()=>{setTtFolMin('');setTtFolMax('');}}/>}
+        {drives&&drives!=='Any'&&<Chip label={`Drives: ${drives}`} onRemove={()=>setDrives('')}/>}
+        {carBrand&&carBrand!=='Any'&&<Chip label={`Car: ${carBrand}`} onRemove={()=>setCarBrand('')}/>}
+        {profession&&profession!=='Any'&&<Chip label={`Profession: ${profession}`} onRemove={()=>setProfession('')}/>}
+        <div onClick={clearAll} style={{fontSize:11.5,color:C.tm,cursor:'pointer',padding:'2px 6px',display:'flex',alignItems:'center'}}>Clear all</div>
+      </div>}
+
+      {/* Toolbar */}
+      <div style={{padding:'8px 13px',borderBottom:`1px solid ${C.bd}`,display:'flex',gap:7,alignItems:'center',background:'#fff',flexShrink:0}}>
+        {searchTab==='filter'&&<div style={{flex:1,background:C.surH,border:`1px solid ${C.bd}`,borderRadius:C.r,padding:'6px 10px',display:'flex',gap:6,alignItems:'center'}}>
+          <SR size={12} color={C.tm}/>
+          <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search by name, handle, niche, or keyword (e.g. dog, nurse, UGC)..." style={{background:'transparent',border:'none',outline:'none',color:C.tx,fontSize:12.5,flex:1}}/>
+          {q&&<span onClick={()=>setQ('')} style={{cursor:'pointer',display:'flex'}}><XX size={12} color={C.tm}/></span>}
+        </div>}
+        {searchTab==='import'&&<div style={{flex:1,fontSize:12.5,color:C.tm}}>Paste emails or handles to run enrichment on a specific list</div>}
+        {searchTab!=='import'&&<>
+          <select value={sort} onChange={e=>setSort(e.target.value)} style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.r,padding:'6px 10px',fontSize:12,color:C.tx,outline:'none',cursor:'pointer'}}>
+            <option value="score">Sort: Match score</option>
+            <option value="followers">Sort: Followers</option>
+            <option value="er">Sort: Eng. rate</option>
+          </select>
+
+          <div style={{display:'flex',border:`1px solid ${C.bd}`,borderRadius:C.r,overflow:'hidden'}}>
+            {[['table',<LS size={12}/>],['grid',<GR size={12}/>]].map(([v,i])=><div key={v} onClick={()=>setView(v)} style={{padding:'6px 9px',background:view===v?C.brD:'#fff',cursor:'pointer',color:view===v?C.brT:C.tm,display:'flex',alignItems:'center'}}>{i}</div>)}
+          </div>
+          <div style={{position:'relative'}}>
+            <button onClick={()=>setShowCols(p=>!p)} style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.r,padding:'6px 10px',fontSize:12,color:C.ts,cursor:'pointer',display:'flex',alignItems:'center',gap:4}}><SL size={11}/>Columns</button>
+            {showCols&&<div style={{position:'absolute',right:0,top:'calc(100% + 4px)',background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.r,padding:'8px',zIndex:50,minWidth:150,boxShadow:'0 4px 16px rgba(0,0,0,.08)'}}>
+              {Object.keys(visibleCols).map(col=>(
+                <div key={col} onClick={()=>setVisibleCols(p=>({...p,[col]:!p[col]}))} style={{display:'flex',alignItems:'center',gap:8,padding:'5px 6px',cursor:'pointer',borderRadius:C.rs}} onMouseEnter={e=>e.currentTarget.style.background=C.surH} onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
+                  <input type="checkbox" checked={visibleCols[col]} readOnly style={{accentColor:C.br,cursor:'pointer'}}/>
+                  <span style={{fontSize:12,color:C.tx}}>{col}</span>
+                </div>
+              ))}
+            </div>}
+          </div>
+          {selected.length>0&&<div style={{fontSize:11.5,color:C.ts,fontWeight:500}}>{selected.length} selected</div>}
+          <Btn ch={<><DN size={11}/>Export</>} sm v="secondary"/>
+          {sl.length>0&&<div style={{fontSize:11.5,color:C.grT,fontWeight:500,display:'flex',alignItems:'center',gap:4}}><CK size={11}/>{sl.length} shortlisted</div>}
+          <div style={{fontSize:11.5,color:C.tm,whiteSpace:'nowrap'}}>{filtered.length} results</div>
+        </>}
+      </div>
+
+
+
+      {/* ── IMPORT TAB ── */}
+      {searchTab==='import'&&<div style={{flex:1,overflowY:'auto',padding:20,background:C.bg}}>
+        <div style={{maxWidth:540,background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rl,padding:'20px'}}>
+          <div style={{fontSize:13.5,fontWeight:600,marginBottom:4}}>Import a creator list</div>
+          <div style={{fontSize:12.5,color:C.ts,marginBottom:14,lineHeight:1.6}}>Paste a list of creator emails or handles (one per line) to run content enrichment on a specific set of creators.</div>
+          <textarea value={importText} onChange={e=>setImportText(e.target.value)} placeholder={"@hellosylviaa\npriyasharma@email.com\n@lunaparkcreates\n..."} style={{width:'100%',height:180,background:C.surH,border:`1px solid ${C.bd}`,borderRadius:C.r,padding:'10px 12px',fontSize:12.5,outline:'none',resize:'vertical',color:C.tx,fontFamily:'inherit',lineHeight:1.6}}/>
+          <div style={{marginTop:10,display:'flex',gap:10,alignItems:'center'}}>
+            <Btn ch={<><ZP size={12}/>Run enrichment on list</>} dis={!importText.trim()}/>
+            {importText.trim()&&<div style={{fontSize:11.5,color:C.tm}}>{importText.trim().split('\n').filter(l=>l.trim()).length} creators</div>}
+          </div>
+          <div style={{marginTop:12,padding:'9px 12px',background:C.surH,borderRadius:C.r,fontSize:11.5,color:C.ts,lineHeight:1.5}}>
+            Atlas will scan stored content for each creator and return matched attributes with post counts.
+          </div>
+        </div>
+      </div>}
+
+      {/* ── TABLE VIEW ── */}
+      {view==='table'&&searchTab!=='import'&&(
+        <div style={{flex:1,display:'flex',flexDirection:'column',overflow:'hidden'}}>
+          <div style={{display:'flex',alignItems:'center',padding:'6px 0 6px 13px',gap:8,borderBottom:`1px solid ${C.bd}`,background:C.surH,flexShrink:0}}>
+            <div style={{width:32,flexShrink:0}}><input type="checkbox" style={{width:13,height:13,accentColor:C.br}}/></div>
+            <div style={{width:155,flexShrink:0,fontSize:9.5,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px'}}>Creator</div>
+            <div style={{width:72,flexShrink:0,fontSize:9.5,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px'}}>Followers</div>
+            <div style={{width:54,flexShrink:0,fontSize:9.5,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px'}}>ER</div>
+            <div style={{width:54,flexShrink:0,fontSize:9.5,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px'}}>Score</div>
+            <div style={{flex:1,minWidth:0,fontSize:9.5,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px'}}>Profile signals</div>
+            <div style={{width:136,flexShrink:0,fontSize:9.5,fontWeight:600,color:C.tm,textTransform:'uppercase',letterSpacing:'0.5px'}}>Actions</div>
+          </div>
+          <div style={{flex:1,overflowY:'auto',overflowX:'hidden',background:'#fff'}}>
+            {filtered.length===0&&<div style={{padding:'40px 20px',textAlign:'center'}}>
+              <div style={{fontSize:22,marginBottom:8}}>🔍</div>
+              <div style={{fontSize:14,fontWeight:600,marginBottom:4,color:C.tx}}>No creators match{searchTab==='keyword'?` "${kwQ}"`:' these filters'}</div>
+              <div style={{fontSize:12.5,color:C.tm}}>Try adjusting your search or loosening your filters to expand results.</div>
+            </div>}
+            {filtered.map(c=>{
+              const inL=sl.includes(c.id),sel=selected.includes(c.id);
+              const bg=sel?'#F5F0FF':inL?'#FCF8FF':'#fff';
+              // keyword: show why matched
+
+              return <div key={c.id} style={{background:bg,borderBottom:`1px solid ${C.bd}`,transition:'background .1s'}}
+                onMouseEnter={e=>!sel&&!inL&&(e.currentTarget.style.background=C.surHv)}
+                onMouseLeave={e=>!sel&&!inL&&(e.currentTarget.style.background=bg)}>
+                <div style={{display:'flex',alignItems:'center',padding:'9px 0 9px 13px',gap:8,minHeight:50}}>
+                  <div style={{width:32,flexShrink:0}}><input type="checkbox" checked={sel} onChange={()=>selT(c.id)} style={{width:13,height:13,cursor:'pointer',accentColor:C.br}}/></div>
+                  <div style={{width:155,flexShrink:0,display:'flex',gap:7,alignItems:'center',overflow:'hidden'}}>
+                    <Av av={c.av} color={c.avC} img={c.img} size={28}/>
+                    <div style={{minWidth:0}}>
+                      <div style={{fontSize:12,fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{c.name}</div>
+                      <div style={{display:'flex',alignItems:'center',gap:3,marginTop:2}}>
+                        {c.plats.map(p=><PlatIcon key={p} p={p} size={10}/>)}
+                        <span style={{fontSize:10,color:C.tm,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{c.handle}</span>
+                      </div>
+
+                    </div>
+                  </div>
+                  <div style={{width:72,flexShrink:0,fontSize:12,color:C.ts,fontWeight:500}}>{c.fol}</div>
+                  <div style={{width:54,flexShrink:0,fontSize:12,color:C.ts,fontWeight:500}}>{c.er}</div>
+                  {/* Score with tooltip */}
+                  <div style={{width:54,flexShrink:0,position:'relative'}}>
+                    <div onMouseEnter={()=>setScoreTooltip(c.id)} onMouseLeave={()=>setScoreTooltip(null)}>
+                      <MP s={c.match}/>
+                    </div>
+                    {scoreTooltip===c.id&&<div style={{position:'absolute',top:'calc(100% + 4px)',left:0,zIndex:100,background:C.sb,color:'#fff',borderRadius:C.r,padding:'8px 10px',width:200,fontSize:11,lineHeight:1.6,boxShadow:'0 4px 16px rgba(0,0,0,.18)'}}>
+                      <div style={{fontWeight:600,marginBottom:5,fontSize:11.5}}>Score breakdown</div>
+                      <div style={{display:'flex',justifyContent:'space-between'}}><span>Follower range</span><span style={{color:C.sbA}}>+{c.match>=85?30:20} pts</span></div>
+                      <div style={{display:'flex',justifyContent:'space-between'}}><span>Qualitative signals</span><span style={{color:C.sbA}}>+{c.eth.length>0?30:15} pts</span></div>
+                      <div style={{display:'flex',justifyContent:'space-between'}}><span>Category match</span><span style={{color:C.sbA}}>+{c.cats.length>1?20:10} pts</span></div>
+                      <div style={{display:'flex',justifyContent:'space-between'}}><span>Engagement rate</span><span style={{color:C.sbA}}>+{parseFloat(c.er)>=5?20:10} pts</span></div>
+                      <div style={{borderTop:'1px solid rgba(255,255,255,.15)',marginTop:5,paddingTop:5,display:'flex',justifyContent:'space-between',fontWeight:600}}><span>Total</span><span style={{color:C.sbA}}>{c.match} pts</span></div>
+                    </div>}
+                  </div>
+                  <div style={{flex:1,minWidth:0,display:'flex',gap:3,overflow:'hidden',alignItems:'center'}}>
+                    {c.eth.slice(0,1).map(e=><Bdg key={e} l={e} co={C.brT} bg={C.brD} sm/>)}
+                    {c.lang.slice(0,1).map(l=><Bdg key={l} l={l} sm/>)}
+                    {c.cats.slice(0,1).map(ct=><Bdg key={ct} l={ct} sm/>)}
+                    {c.kids!=='None'&&<Bdg l="👶" sm/>}
+                    {c.pets!=='None'&&<Bdg l="🐾" sm/>}
+                  </div>
+                  <div style={{width:136,flexShrink:0,display:'flex',alignItems:'center',gap:4,paddingRight:16}}>
+                    <button onClick={()=>setDrawer(c)} style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.r,padding:'5px 8px',fontSize:11,color:C.ts,cursor:'pointer',display:'flex',alignItems:'center',gap:2,whiteSpace:'nowrap'}}><EY size={10}/>Vibe</button>
+                    <button onClick={()=>toggle(c.id)} style={{background:inL?C.brD:'#fff',border:`1px solid ${inL?C.br:C.bd}`,borderRadius:C.r,padding:'5px 8px',fontSize:11,color:inL?C.brT:C.ts,cursor:'pointer',display:'flex',alignItems:'center',gap:2,whiteSpace:'nowrap'}}>
+                      {inL?<CK size={10}/>:<PL size={10}/>}{inL?'Added':'Add'}
+                    </button>
+                  </div>
+                </div>
+                {/* Thumbnail strip */}
+                <div style={{padding:'0 16px 8px 13px',background:bg}}>
+                  <div style={{display:'flex',gap:5}}>
+                    {c.posts.slice(0,7).map((pp,i)=>(
+                      <div key={i} style={{width:56,height:56,overflow:'hidden',background:C.surH,borderRadius:7,flexShrink:0}}>
+                        <img src={pp} alt="" style={{width:'100%',height:'100%',objectFit:'cover',display:'block'}} onError={e=>e.target.parentNode.style.background='#E0E0EC'}/>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>;
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ── GRID VIEW ── */}
+      {view==='grid'&&searchTab!=='import'&&<div style={{flex:1,overflowY:'auto',padding:14,background:C.bg}}>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:12}}>
+          {filtered.map(c=>{
+            const inL=sl.includes(c.id),sel=selected.includes(c.id);
+            return <div key={c.id} style={{background:'#fff',border:`1.5px solid ${sel?C.br:inL?C.br+'60':C.bd}`,borderRadius:C.rl,overflow:'hidden'}}>
+              <div style={{position:'relative',padding:'8px 8px 4px 8px'}}>
+                <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,borderRadius:C.r,overflow:'hidden',marginBottom:8}}>
+                  {c.posts.slice(0,2).map((pp,i)=><div key={i} style={{height:80,overflow:'hidden',background:C.surH}}><img src={pp} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}} onError={e=>e.target.parentNode.style.background='#E8E8F0'}/></div>)}
+                </div>
+                <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:8,borderRadius:C.r,overflow:'hidden'}}>
+                  {c.posts.slice(2,6).map((pp,i)=><div key={i} style={{height:46,overflow:'hidden',background:C.surH}}><img src={pp} alt="" style={{width:'100%',height:'100%',objectFit:'cover'}} onError={e=>e.target.parentNode.style.background='#E0E0EC'}/></div>)}
+                </div>
+                <input type="checkbox" checked={sel} onChange={()=>selT(c.id)} style={{position:'absolute',top:13,left:13,width:13,height:13,cursor:'pointer',accentColor:C.br,zIndex:2}}/>
+                <div style={{position:'absolute',top:13,right:13,zIndex:2}}><MP s={c.match}/></div>
+              </div>
+              <div style={{padding:'9px 11px 11px'}}>
+                <div style={{display:'flex',gap:7,alignItems:'center',marginBottom:6}}>
+                  <Av av={c.av} color={c.avC} img={c.img} size={24}/>
+                  <div style={{minWidth:0}}>
+                    <div style={{fontSize:12,fontWeight:600,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{c.name}</div>
+                    <div style={{display:'flex',alignItems:'center',gap:3,marginTop:1}}>
+                      {c.plats.map(p=><PlatIcon key={p} p={p} size={10}/>)}
+                      <span style={{fontSize:10,color:C.tm}}>{c.fol} · {c.er}</span>
+                    </div>
+                  </div>
+                </div>
+                <div style={{display:'flex',flexWrap:'wrap',gap:3,marginBottom:8}}>
+                  {c.eth.slice(0,1).map(e=><Bdg key={e} l={e} co={C.brT} bg={C.brD} sm/>)}
+                  {c.lang.slice(0,1).map(l=><Bdg key={l} l={l} sm/>)}
+                  {c.cats.slice(0,1).map(ct=><Bdg key={ct} l={ct} sm/>)}
+                  {c.kids!=='None'&&<Bdg l="👶" co={C.amT} bg={C.amD} sm/>}
+                  {c.pets!=='None'&&<Bdg l="🐾" co={C.grT} bg={C.grD} sm/>}
+                </div>
+                <div style={{display:'flex',gap:4}}>
+                  <button onClick={()=>setDrawer(c)} style={{flex:1,background:C.surH,border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'5px 0',fontSize:11,color:C.ts,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:3}}><EY size={10}/>Vibe</button>
+                  <button onClick={()=>toggle(c.id)} style={{flex:1,background:inL?C.brD:C.surH,border:`1px solid ${inL?C.br:C.bd}`,borderRadius:C.rs,padding:'5px 0',fontSize:11,color:inL?C.brT:C.ts,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:3}}>
+                    {inL?<CK size={10}/>:<PL size={10}/>}{inL?'Added':'Add'}
+                  </button>
+                </div>
+              </div>
+            </div>;
+          })}
+        </div>
+      </div>}
+
+      {/* Pagination */}
+      <div style={{padding:'7px 16px',borderTop:`1px solid ${C.bd}`,background:'#fff',display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
+        <div style={{fontSize:11.5,color:C.tm}}>Showing 1–{filtered.length} of 41,528 creators</div>
+        <div style={{display:'flex',gap:3,alignItems:'center'}}>
+          <button disabled style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:C.tm,cursor:'not-allowed',opacity:.4}}>← Prev</button>
+          <button style={{background:C.br,border:`1px solid ${C.br}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:'#fff',cursor:'default',minWidth:30,fontWeight:600}}>1</button>
+          <button disabled style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:C.ts,cursor:'not-allowed',opacity:.5,minWidth:30}}>2</button>
+          <button disabled style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:C.ts,cursor:'not-allowed',opacity:.5,minWidth:30}}>3</button>
+          <span style={{fontSize:12,color:C.tm,padding:'0 4px'}}>…</span>
+          <button disabled style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:C.ts,cursor:'not-allowed',opacity:.5,minWidth:36}}>2,077</button>
+          <button disabled style={{background:'#fff',border:`1px solid ${C.bd}`,borderRadius:C.rs,padding:'4px 9px',fontSize:12,color:C.tm,cursor:'not-allowed',opacity:.4}}>Next →</button>
+        </div>
+      </div>
+    </div>
+    {drawer&&<VibeDrawer c={drawer} inL={sl.includes(drawer.id)} enriched={false} onTog={()=>{toggle(drawer.id);setDrawer(null);}} onClose={()=>setDrawer(null)}/>}
+  </div>;
+};
+
+
+// ─── APP ─────────────────────────────────────────────────────
+function App(){
+  const [sc,setSc]=useState('mode');
+  const screens={
+    mode:<ModeScreen onSel={m=>setSc(m==='brief'?'brief':'manual')}/>,
+    brief:<BriefInput onNext={()=>setSc('tokens')}/>,
+    tokens:<TokensReview onRun={()=>setSc('loading')}/>,
+    loading:<LoadingScreen onDone={()=>setSc('results')}/>,
+    results:<ResultsTable/>,
+    manual:<ManualScreen/>,
+  };
+  const isBg=['mode','brief','tokens','loading'].includes(sc);
+  const inBrief=['brief','tokens','loading','results'].includes(sc);
+  const STEPS=[{l:'Input',s:'brief'},{l:'Review attributes',s:'tokens'},{l:'Results',s:'results'}];
+  return <div style={{height:'100vh',display:'flex',background:C.bg,color:C.tx,overflow:'hidden'}}>
+    <Sidebar sc={sc} nav={setSc}/>
+    <div style={{flex:1,display:'flex',flexDirection:'column',overflow:'hidden'}}>
+      <div style={{background:'#fff',borderBottom:`1px solid ${C.bd}`,height:42,display:'flex',alignItems:'center',padding:'0 16px',justifyContent:'space-between',flexShrink:0}}>
+        <div style={{display:'flex',alignItems:'center',gap:6}}>
+          {(inBrief||sc==='manual')&&<div onClick={()=>setSc('mode')} style={{display:'flex',alignItems:'center',gap:4,color:C.tm,fontSize:12,cursor:'pointer',paddingRight:8,borderRight:`1px solid ${C.bd}`,marginRight:4}}><CL size={12}/>Creators</div>}
+          {inBrief&&STEPS.map(({l,s},i)=>(
+            <React.Fragment key={s}>
+              <div onClick={()=>setSc(s)} style={{fontSize:12,fontWeight:sc===s||(s==='results'&&sc==='loading')?600:400,color:sc===s||(s==='results'&&sc==='loading')?C.brT:C.tm,cursor:'pointer',padding:'3px 8px',borderRadius:C.rp,background:sc===s?C.brD:'transparent',transition:'all .12s'}}>{l}</div>
+              {i<STEPS.length-1&&<CR size={11} color={C.tm}/>}
+            </React.Fragment>
+          ))}
+          {sc==='manual'&&<div style={{fontSize:12,fontWeight:600,color:C.brT,padding:'3px 8px',borderRadius:C.rp,background:C.brD}}>Manual search</div>}
+          {sc==='mode'&&<div style={{fontSize:12,fontWeight:600,color:C.tx}}>Creators</div>}
+        </div>
+        <div style={{display:'flex',alignItems:'center',gap:7}}>
+          <div style={{fontSize:11,color:C.tm}}>Atlas POC</div>
+          <div style={{background:C.brD,color:C.brT,fontSize:10,fontWeight:600,padding:'2px 7px',borderRadius:C.rp}}>Beta</div>
+        </div>
+      </div>
+      <div style={{flex:1,display:'flex',overflow:'hidden',background:isBg?C.bg:'#fff'}}>
+        {screens[sc]||screens['mode']}
+      </div>
+    </div>
+  </div>;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(App));
+</script>
+</body>
+</html>
